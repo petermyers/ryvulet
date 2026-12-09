@@ -61,8 +61,8 @@ describe('materialize: types', () => {
     materialize({
       id: 'y',
       eventType: 'thing-created',
-      // @ts-expect-error UpdateExpression is required
-      toUpdateRequest: () => ({ Key: {} }),
+      // @ts-expect-error Key is required
+      toUpdateRequest: () => ({ UpdateExpression: 'SET #a = :a' }),
     });
   });
 });

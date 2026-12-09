@@ -1,5 +1,5 @@
 import { strop, type Stream } from 'strop';
-import { marshall, unmarshall } from './json.ts';
+import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
 import type { AttributeValue, DynamoDBStreamEvent, DynamoDBStreamRecord } from './records.ts';
 import type { EventEnvelope } from '@ryvulet/core';
 import type { SourceUow } from '@ryvulet/core';
@@ -62,8 +62,8 @@ export function fromDynamodb(
           timestamp: timestampOf(record, preferApproximateTimestamp),
           tags: { region: record.awsRegion ?? '' },
           raw: {
-            ...(NewImage ? { new: unmarshall(NewImage) } : {}),
-            ...(OldImage ? { old: unmarshall(OldImage) } : {}),
+            ...(NewImage ? { new: unmarshall(sdk(NewImage)) } : {}),
+            ...(OldImage ? { old: unmarshall(sdk(OldImage)) } : {}),
           },
         } satisfies ChangeEvent;
       }) as SourceUow<ChangeEvent, DynamoDBStreamRecord>,
@@ -151,13 +151,29 @@ export function toDynamodbRecords(
       awsRegion: (c.newImage?.['awsregion'] as string | undefined) ?? process.env['AWS_REGION'] ?? 'us-west-2',
       dynamodb: {
         ApproximateCreationDateTime: c.timestamp,
-        Keys: marshall(c.keys),
-        ...(c.newImage ? { NewImage: marshall(c.newImage) } : {}),
-        ...(c.oldImage ? { OldImage: marshall(c.oldImage) } : {}),
+        Keys: stream(marshall(c.keys, MARSHALL)),
+        ...(c.newImage ? { NewImage: stream(marshall(c.newImage, MARSHALL)) } : {}),
+        ...(c.oldImage ? { OldImage: stream(marshall(c.oldImage, MARSHALL)) } : {}),
         SequenceNumber: `${i}`,
         StreamViewType: 'NEW_AND_OLD_IMAGES',
       },
       ...(c.ttlDelete ? { userIdentity: { principalId: 'dynamodb.amazonaws.com', type: 'Service' } } : {}),
     })),
   };
+}
+
+const MARSHALL = { removeUndefinedValues: true };
+
+type SdkItem = Parameters<typeof unmarshall>[0];
+
+/**
+ * Stream records hold binary values base64 encoded, where the SDK's `AttributeValue` has
+ * bytes; `unmarshall` passes them through either way.
+ */
+function sdk(image: Record<string, AttributeValue>): SdkItem {
+  return image as SdkItem;
+}
+
+function stream(item: SdkItem): Record<string, AttributeValue> {
+  return item as Record<string, AttributeValue>;
 }

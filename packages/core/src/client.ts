@@ -18,7 +18,7 @@ export function clientConfig(service: string, options: ClientOptions): Record<st
   };
 }
 
-const clients = new Map<string, Promise<unknown>>();
+const clients = new Map<string, unknown>();
 const identities = new WeakMap<object, number>();
 let nextIdentity = 0;
 
@@ -27,19 +27,14 @@ let nextIdentity = 0;
  * invocations. Objects in the configuration (credential providers, handlers) are compared
  * by identity.
  */
-export function cachedClient<C>(service: string, config: Record<string, unknown>, create: () => Promise<C>): Promise<C> {
+export function cachedClient<C>(service: string, config: Record<string, unknown>, create: () => C): C {
   const key = `${service}:${JSON.stringify(config, (_key, value: unknown) =>
     typeof value === 'function' || (typeof value === 'object' && value !== null && !isPlain(value))
       ? `#${identity(value as object)}`
       : value,
   )}`;
-  let client = clients.get(key) as Promise<C> | undefined;
-  if (!client) {
-    client = create();
-    clients.set(key, client);
-    client.catch(() => clients.delete(key)); // a failed import can be retried
-  }
-  return client;
+  if (!clients.has(key)) clients.set(key, create());
+  return clients.get(key) as C;
 }
 
 /** Forget every cached client (tests). */
