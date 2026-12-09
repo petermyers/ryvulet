@@ -78,7 +78,8 @@ export function evaluate<M extends EventMap>(): <const ET extends EventTypeMatch
       if (!expression) return uows.map((u) => ({ ...u, triggers: [u.event] }));
       const queried = faultyStep(uows.filter(onSuffix), parallel, (u) => ({ ...u, queryRequest: toQueryRequest(u) })).through(query);
       return faultyStep(queried, parallel, (u) => {
-        const correlated = (u.queryResponse ?? []).map((item) => item['event'] as Event<M>);
+        // Always queried: toQueryRequest always makes a request.
+        const correlated = u.queryResponse!.map((item) => item['event'] as Event<M>);
         const result = expression({ ...u, correlated });
         const emits = Array.isArray(result) ? result.length > 0 : Boolean(result);
         const triggers: ReadonlyArray<EventEnvelope> =
@@ -108,7 +109,7 @@ export function evaluate<M extends EventMap>(): <const ET extends EventTypeMatch
     }
 
     function template(u: Evaluated<M, ET>): EmitTemplate {
-      const last = u.triggers.at(-1) ?? u.event;
+      const last = u.triggers.at(-1)!; // never empty: evaluated emits only with triggers
       const tags: Record<string, string> = Object.assign({}, ...u.triggers.map((t) => t.tags ?? {}));
       delete tags['region'];
       delete tags['source'];

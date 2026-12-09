@@ -64,3 +64,10 @@ describe('from/sqs', () => {
     expect(unredeemed[0]?.event).toHaveProperty('s3');
   });
 });
+
+describe('toSqsEventRecords', () => {
+  it('takes the region from the event tags', () => {
+    const [record] = toSqsEventRecords([{ type: 't', tags: { region: 'eu-west-1' } }]).Records;
+    expect(record?.awsRegion).toBe('eu-west-1');
+  });
+});

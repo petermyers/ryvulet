@@ -22,7 +22,7 @@
     "test": "vitest run",
     "clean": "npm run clean --workspaces --if-present",
     "docs": "node scripts/docs.ts",
-    "coverage": "vitest run --coverage --coverage.include='packages/*/src/**'"
+    "coverage": "vitest run --coverage --coverage.include='packages/*/src/**' --coverage.thresholds.100"
   },
   "devDependencies": {
     "@aws-sdk/client-dynamodb": "^3.1187.0",

@@ -31,3 +31,17 @@ describe('from/eventbridge', () => {
     });
   });
 });
+
+describe('from/eventbridge: edge cases', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('faults a detail that is not an event', async () => {
+    const record = { ...toEventBridgeRecord({ type: 't1' }), detail: { nope: 1 } };
+    await expect(fromEventBridge(record).toArray()).rejects.toThrow(/detail has no string "type"/);
+  });
+
+  it('defaults the region to us-west-2', () => {
+    vi.stubEnv('AWS_REGION', undefined);
+    expect(toEventBridgeRecord({ type: 't1' }).region).toBe('us-west-2');
+  });
+});

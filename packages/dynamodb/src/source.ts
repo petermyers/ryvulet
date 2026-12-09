@@ -97,9 +97,7 @@ function changeKind(record: DynamoDBStreamRecord): 'created' | 'updated' | 'dele
   if (kind === 'deleted') return kind;
   const { NewImage, OldImage } = record.dynamodb;
   if (isTrue(NewImage?.['deleted'])) return 'deleted';
-  if (NewImage?.['deleted'] !== undefined || OldImage?.['deleted'] !== undefined) {
-    if (isTrue(OldImage?.['deleted'])) return 'undeleted';
-  }
+  if (isTrue(OldImage?.['deleted'])) return 'undeleted';
   return kind;
 }
 

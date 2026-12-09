@@ -114,3 +114,24 @@ describe('EventBridgeConnector', () => {
     expect(eb.commandCalls(PutEventsCommand)).toHaveLength(2);
   });
 });
+
+describe('publishToEventBridge: edge cases', () => {
+  const eb = mockClient(EventBridgeClient);
+  beforeEach(() => {
+    eb.reset();
+    clearClients();
+  });
+
+  it('passes on uows without an event (or an empty one) when claim-checking', async () => {
+    eb.on(PutEventsCommand).resolves({ FailedEntryCount: 0, Entries: [] });
+    const out = await strop([{}, { emit: {} as EventEnvelope }, { emit: event('1') }])
+      .through(publishToEventBridge({ claimCheck: memoryClaimCheck() }))
+      .toArray();
+    expect(out).toHaveLength(3);
+  });
+
+  it('EventBridgeConnector: a response without Entries', async () => {
+    eb.on(PutEventsCommand).resolves({ FailedEntryCount: 0 });
+    expect(await new EventBridgeConnector({}).putEvents({ Entries: [{ Detail: '1' }] })).toEqual({ Entries: [], attempts: 1 });
+  });
+});

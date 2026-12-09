@@ -4,6 +4,7 @@ import { mockClient } from 'aws-sdk-client-mock';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Fault, clearClients, type EventEnvelope } from '@ryvulet/core';
 import { KinesisConnector, publishToKinesis } from '../src/index.ts';
+import { memoryClaimCheck } from '../../core/test/helpers.ts';
 
 const event = (id: string, extra: object = {}): EventEnvelope => ({ id, type: 'p1', timestamp: 1, ...extra });
 
@@ -60,5 +61,33 @@ describe('KinesisConnector', () => {
     kinesis.reset();
     kinesis.on(PutRecordsCommand).resolves({ FailedRecordCount: 1, Records: [{ ErrorCode: 'x' }] });
     await expect(connector.putRecords({ Records: [records[0]!] })).rejects.toThrow('Failed batch requests');
+  });
+});
+
+describe('publishToKinesis: claim checks', () => {
+  const kinesis = mockClient(KinesisClient);
+  beforeEach(() => {
+    kinesis.reset();
+    clearClients();
+  });
+
+  it('claim-checks records too large to publish, passing uows without an event', async () => {
+    kinesis.on(PutRecordsCommand).resolves({ FailedRecordCount: 0, Records: [] });
+    const claimCheck = memoryClaimCheck();
+    const out = await strop([{ emit: event('1') }, {}, { emit: {} as EventEnvelope }, { emit: event('2', { data: 'x'.repeat(500) }) }])
+      .through(publishToKinesis({ maxRecordSize: 400, claimCheck }))
+      .toArray();
+    expect(out).toHaveLength(4);
+    const data = kinesis.commandCalls(PutRecordsCommand).flatMap((c) => c.args[0].input.Records ?? []).map((r) => JSON.parse(Buffer.from(r.Data ?? []).toString()));
+    expect(data[1]).toMatchObject({ id: '2', s3: { bucket: 'mem', key: '2' } });
+    expect(claimCheck.stored.has('2')).toBe(true);
+  });
+
+  it('KinesisConnector: a response without Records', async () => {
+    kinesis.on(PutRecordsCommand).resolves({ FailedRecordCount: 0 });
+    expect(await new KinesisConnector({ streamName: 's' }).putRecords({ Records: [{ Data: Buffer.from('1'), PartitionKey: '1' }] })).toEqual({
+      Records: [],
+      attempts: 1,
+    });
   });
 });

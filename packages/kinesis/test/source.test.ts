@@ -89,3 +89,14 @@ describe('from/kinesis', () => {
     expect(unredeemed[0]?.event).toHaveProperty('s3');
   });
 });
+
+describe('toKinesisRecords', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('defaults the region to us-west-2, and sets the arrival time when given', () => {
+    vi.stubEnv('AWS_REGION', undefined);
+    const [record] = toKinesisRecords([{ type: 't' }], 123).Records;
+    expect(record?.awsRegion).toBe('us-west-2');
+    expect(record?.kinesis.approximateArrivalTimestamp).toBe(123);
+  });
+});

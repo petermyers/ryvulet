@@ -19,6 +19,7 @@ import {
   s3,
   s3ClaimCheck,
   splitS3Object,
+  toS3Records,
   toSqsSnsS3Records,
 } from '../src/index.ts';
 
@@ -204,5 +205,39 @@ describe('materializeS3', () => {
     await assemble(source, [rule]).done();
     expect(s3mock.commandCalls(PutObjectCommand)[0]?.args[0].input).toEqual({ Bucket: 'site', Key: 'things/t1', Body: 'old+new' });
     expect(s3mock.commandCalls(DeleteObjectCommand)[0]?.args[0].input.Key).toBe('stale');
+  });
+});
+
+describe('edge cases', () => {
+  it('getObjectAsByteArray: an object without a body is empty', async () => {
+    s3mock.on(GetObjectCommand).resolves({});
+    expect((await new S3Connector({ bucketName: 'b' }).getObjectAsByteArray({ Key: 'k' })).Body).toEqual(new Uint8Array());
+  });
+
+  it('getObjectFromS3AsStream: defaults (bucket from the env, every non-empty line)', async () => {
+    vi.stubEnv('BUCKET_NAME', 'b');
+    s3mock.on(GetObjectCommand).resolves({ Body: body('one\ntwo') });
+    const lines = await strop([{ getRequest: { Key: 'k' } }]).through(getObjectFromS3AsStream()).toArray();
+    expect(lines.map((u) => u.getResponse?.line)).toEqual(['one', 'two']);
+  });
+
+  it('splitS3Object passes uows without a response through', async () => {
+    await expect(splitS3Object(strop([{ record: 1 }])).toArray()).resolves.toEqual([{ record: 1 }]);
+  });
+
+  it('fromS3Event: a notification without Records has no events', async () => {
+    const out = await fromS3Event({ Records: [{ body: JSON.stringify({ Message: '{}' }) }] }).toArray();
+    expect(out).toEqual([]);
+  });
+
+  it('toS3Records defaults the region to us-west-2', () => {
+    vi.stubEnv('AWS_REGION', undefined);
+    expect(toS3Records([{ bucket: 'b', key: 'k' }]).Records[0]?.awsRegion).toBe('us-west-2');
+  });
+
+  it('s3ClaimCheck: a pointer for an event without partitionKey or tags', async () => {
+    s3mock.on(PutObjectCommand).resolves({});
+    const pointer = await s3ClaimCheck({ bucketName: 'lake' }).store({ id: 'e1', type: 't', timestamp: 1 });
+    expect(pointer).toEqual({ id: 'e1', type: 't', timestamp: 1, s3: { bucket: 'lake', key: expect.any(String) } });
   });
 });

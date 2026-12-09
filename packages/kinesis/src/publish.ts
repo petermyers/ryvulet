@@ -59,9 +59,8 @@ export function publishToKinesis(
       publishRequestEntry: { Data: Buffer.from(serializeEvent(emit, options)), PartitionKey: emit.partitionKey ?? emit.id },
     };
   };
-  // The size Kinesis counts: the data and the partition key.
-  const sizeOf = (entry: PutRecordsRequestEntry): number =>
-    (entry.Data?.byteLength ?? 0) + Buffer.byteLength(entry.PartitionKey ?? '');
+  // The size Kinesis counts: the data and the partition key (toEntry always sets both).
+  const sizeOf = (entry: PutRecordsRequestEntry): number => entry.Data!.byteLength + Buffer.byteLength(entry.PartitionKey!);
 
   return <U extends PublishUow>(uows: Stream<U>) =>
     batchWithSize(

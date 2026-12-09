@@ -331,3 +331,109 @@ describe('job', () => {
     expect(() => job({ id: 'j', eventType: 'job-created', toEvent: () => undefined })).toThrow('toEvent needs a publish option');
   });
 });
+
+describe('flavor options and edge cases', () => {
+  const plain = (overrides: Partial<EventEnvelope> = {}): Stream<SourceUow> =>
+    strop<SourceUow>([{ record: {}, event: { id: 'x1', type: 'thing-created', timestamp: 5, ...overrides } }]);
+
+  it('cdc: a query of the rule; toEvent on an event without partitionKey or tags', async () => {
+    ddb.on(QueryCommand).resolves({ Items: [] });
+    const { published, publish } = recorder();
+    await run(
+      plain(),
+      cdc({
+        id: 'cdc3',
+        eventType: 'thing-created',
+        publish,
+        toQueryRequest: () => ({ KeyConditionExpression: '#pk = :pk', ExpressionAttributeValues: { ':pk': 'q' } }),
+        toEvent: () => ({ type: 'thing-submitted', thing: { id: '1', name: 'n' } }),
+      }),
+    );
+    expect(ddb.commandCalls(QueryCommand)).toHaveLength(1);
+    expect(published).toEqual([{ id: 'x1', timestamp: 5, type: 'thing-submitted', thing: { id: '1', name: 'n' } }]);
+  });
+
+  it('collect: includeRaw keeps raw (when there is one), toPutRequest replaces the item', async () => {
+    ddb.on(PutCommand).resolves({});
+    const raw = { new: { a: 1 } };
+    await run(
+      strop<SourceUow>([
+        { record: {}, event: { ...submitted, raw } },
+        { record: {}, event: { ...submitted, id: 'e2' } },
+      ]),
+      collect({ id: 'clt3', eventType: 'thing-submitted', includeRaw: true }),
+    );
+    expect(ddb.commandCalls(PutCommand).map((c) => c.args[0].input.Item?.['event'])).toEqual([{ ...submitted, raw }, { ...submitted, id: 'e2' }]);
+    ddb.resetHistory();
+    await run(
+      strop<SourceUow>([{ record: {}, event: submitted }]),
+      collect({ id: 'clt4', eventType: 'thing-submitted', toPutRequest: (u) => ({ Item: { pk: u.key ?? '' } }) }),
+    );
+    expect(ddb.commandCalls(PutCommand)[0]?.args[0].input.Item).toEqual({ pk: '1' });
+  });
+
+  it('correlate: ignores other changes and correlations; applies filters; its own ttl; no suffix', async () => {
+    ddb.on(PutCommand).resolves({});
+    const correlation = toDynamodbRecords([
+      { timestamp: 1, keys: { pk: 'k', sk: 'e1' }, newImage: { pk: 'k', sk: 'e1', discriminator: 'CORREL', ttl: 1, timestamp: 1, event: submitted } },
+    ]);
+    const other = toDynamodbRecords([{ timestamp: 1, keys: { pk: '1', sk: 'thing' }, newImage: thing() }]);
+    const rule = (filter: boolean) =>
+      correlate({ id: 'crl2', eventType: 'thing-submitted', correlationKey: (u) => u.event.thing.id, ttl: 2, filters: [() => filter] });
+    await run(fromDynamodb(correlation), rule(true));
+    await run(fromDynamodb(other), rule(true));
+    await run(fromDynamodb(collectedInsert(submitted)), rule(false));
+    expect(ddb.commandCalls(PutCommand)).toHaveLength(0);
+    await run(fromDynamodb(collectedInsert(submitted)), rule(true));
+    expect(ddb.commandCalls(PutCommand)[0]?.args[0].input.Item).toMatchObject({ pk: '1', ttl: ttl(submitted.timestamp, 2), suffix: undefined });
+  });
+
+  it('evaluate: ignores other changes; applies filters; an expression returning one event', async () => {
+    ddb.on(QueryCommand).resolves({ Items: [{ event: submitted }] });
+    const { published, publish } = recorder();
+    const rule = (filter: boolean) =>
+      evaluate({
+        id: 'eval3',
+        eventType: 'thing-submitted',
+        publish,
+        filters: [() => filter],
+        expression: (u) => u.correlated[0],
+        emit: 'thing-approved',
+      });
+    await run(fromDynamodb(toDynamodbRecords([{ timestamp: 1, keys: { pk: '1', sk: 'thing' }, newImage: thing() }])), rule(true));
+    await run(fromDynamodb(collectedInsert(submitted)), rule(false));
+    expect(published).toEqual([]);
+    await run(fromDynamodb(collectedInsert(submitted)), rule(true));
+    expect(published.map((e) => e.triggers?.map((t) => t.id))).toEqual([['e1']]);
+  });
+
+  it('expired: <type>.expired for dotted event types', async () => {
+    const { published, publish } = recorder();
+    const event = { ...submitted, type: 'thing.submitted' };
+    await run(
+      fromDynamodb(
+        toDynamodbRecords([
+          {
+            timestamp: 1549053423,
+            keys: { pk: 'e1', sk: 'EVENT' },
+            oldImage: { pk: 'e1', sk: 'EVENT', discriminator: 'EVENT', ttl: 1549053422, expire: true, timestamp: event.timestamp, event },
+            ttlDelete: true,
+          },
+        ]),
+      ),
+      expired({ publish }),
+    );
+    expect(published.map((e) => e.type)).toEqual(['thing.submitted.expired']);
+  });
+
+  it('job: without publish; a cursor update may be skipped; the default cursor key without an image', async () => {
+    ddb.on(ScanCommand).resolves({ Items: [{ pk: 'a' }] });
+    ddb.on(UpdateCommand).resolves({});
+    const out = await run(
+      strop<SourceUow>([{ record: {}, event: { id: 'j', type: 'job-created', timestamp: 1 } }]),
+      job({ id: 'job2', eventType: 'job-created', toScanRequest: () => ({}), toCursorUpdateRequest: () => undefined }),
+    );
+    expect(out).toEqual([expect.objectContaining({ cursorUpdateRequest: undefined, cursorUpdateResponse: undefined })]);
+    expect(ddb.commandCalls(UpdateCommand)).toHaveLength(0);
+  });
+});
