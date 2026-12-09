@@ -3,13 +3,14 @@ import type { SqsEvent, SqsRecord } from './records.ts';
 import type { EventEnvelope } from '@ryvulet/core';
 import type { SourceUow } from '@ryvulet/core';
 import { compress } from '@ryvulet/core';
-import { decode, outSkip, parseEvent } from '@ryvulet/core';
+import { decode, outSkip, parseEvent, redeemClaimChecks, type SourceOptions } from '@ryvulet/core';
 
-/** A uow per SQS message, its body parsed as an event (id: the messageId). */
-export function fromSqsEvent(event: SqsEvent): Stream<SourceUow<EventEnvelope, SqsRecord>> {
-  return strop(event.Records)
+/** A uow per SQS message, its body parsed as an event (id: the messageId). Claim-check events are redeemed when `options.claimCheck` is given. */
+export function fromSqsEvent(event: SqsEvent, options: SourceOptions = {}): Stream<SourceUow<EventEnvelope, SqsRecord>> {
+  const uows = strop(event.Records)
     .map((record) => decode(record, () => ({ id: record.messageId, ...parseEvent(record.body) })))
     .filter(outSkip);
+  return redeemClaimChecks(uows, options.claimCheck);
 }
 
 /** Test helper: an SQS Lambda event with one message per body. */
@@ -26,7 +27,7 @@ export function toSqsRecords(messages: ReadonlyArray<{ body: string; timestamp?:
 }
 
 /** Test helper: an SQS Lambda event carrying `events`. */
-export function toSqsEventRecords(events: ReadonlyArray<{ timestamp?: number; tags?: Record<string, string> }>): SqsEvent {
+export function toSqsEventRecords(events: ReadonlyArray<{ timestamp?: number; tags?: Record<string, string>; [key: string]: unknown }>): SqsEvent {
   return toSqsRecords(
     events.map((e) => ({
       body: JSON.stringify(e, compress()),

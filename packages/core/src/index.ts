@@ -1,6 +1,15 @@
 export { assemble } from './assemble.ts';
 export { backoff } from './backoff.ts';
 export { batchWithSize, type SizedBatchOptions } from './batch.ts';
+export {
+  isClaimCheckEvent,
+  redeemClaimChecks,
+  storeClaimChecks,
+  type ClaimCheck,
+  type ClaimCheckEvent,
+  type ClaimCheckPointer,
+  type SourceOptions,
+} from './claimcheck.ts';
 export { cachedClient, clearClients, clientConfig, type ClientOptions } from './client.ts';
 export { decode, outSkip, parseEvent, skipTag } from './decode.ts';
 export type { Event, EventDraft, EventEnvelope, EventMap, EventType, EventTypeMatcher, Matched } from './events.ts';
@@ -24,6 +33,7 @@ export { toRule, type BaseRule, type Rule } from './rules.ts';
 export {
   commonSteps,
   faultyStep,
+  requestStep,
   onEvents,
   parallelOf,
   type CommonSteps,

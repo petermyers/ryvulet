@@ -1,0 +1,44 @@
+{
+  "name": "@ryvulet/s3",
+  "version": "0.0.0",
+  "description": "S3 for ryvulet: events from S3 notifications, object sinks and queries, materializeS3, and claim-check.",
+  "license": "MIT",
+  "author": "Peter Myers",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@ryvulet/core": "0.0.0",
+    "strop": "^1.0.0"
+  },
+  "peerDependencies": {
+    "@aws-sdk/client-s3": "^3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/petermyers/tributary.git",
+    "directory": "packages/s3"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -6,6 +6,8 @@ import {
   faulty,
   ratelimited,
   serializeEvent,
+  storeClaimChecks,
+  type ClaimCheck,
   type CompressionOptions,
   type PublishUow,
   type RateOptions,
@@ -22,6 +24,8 @@ export interface PublishToKinesisOptions extends KinesisConnectorOptions, RateOp
   maxRecordSize?: number;
   /** Concurrent requests (default: env `PUBLISH_PARALLEL`, `PARALLEL`, else 8). */
   parallel?: number;
+  /** Store events too large to publish (e.g. `s3ClaimCheck()`) and publish a pointer instead. */
+  claimCheck?: ClaimCheck;
 }
 
 /** What `publishToKinesis` adds to each uow. */
@@ -61,7 +65,12 @@ export function publishToKinesis(
 
   return <U extends PublishUow>(uows: Stream<U>) =>
     batchWithSize(
-      ratelimited(uows, options).map(toEntry),
+      storeClaimChecks(ratelimited(uows, options).map(toEntry), {
+        claimCheck: options.claimCheck,
+        tooLarge: (uow) => (uow.publishRequestEntry ? sizeOf(uow.publishRequestEntry) : 0) > Math.min(maxRecordSize, maxRequestSize),
+        rebuild: toEntry,
+        parallel,
+      }),
       (uow) => (uow.publishRequestEntry ? sizeOf(uow.publishRequestEntry) : undefined),
       { batchSize, maxRequestSize, maxEntrySize: maxRecordSize },
     )

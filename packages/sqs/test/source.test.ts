@@ -5,6 +5,7 @@
 // - 'should parse s3 wrapped in sns wrapped in sqs records'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fromSqsEvent, toSqsEventRecords } from '../src/index.ts';
+import { memoryClaimCheck } from '../../core/test/helpers.ts';
 
 type SqsEvents = Parameters<typeof toSqsEventRecords>[0];
 
@@ -51,5 +52,15 @@ describe('from/sqs', () => {
         thing: { name: 'thing1' },
       },
     });
+  });
+
+  it('redeems claim-check events when given a claim check', async () => {
+    const claimCheck = memoryClaimCheck();
+    const pointer = await claimCheck.store({ id: 'e1', type: 'big', timestamp: 1, data: 'payload' } as never);
+    const records = toSqsEventRecords([pointer, { id: 'e2', type: 'small', timestamp: 2 }]);
+    const redeemed = await fromSqsEvent(records, { claimCheck }).toArray();
+    expect(redeemed.map((u) => u.event)).toMatchObject([{ type: 'big', data: 'payload' }, { type: 'small' }]);
+    const unredeemed = await fromSqsEvent(records).toArray();
+    expect(unredeemed[0]?.event).toHaveProperty('s3');
   });
 });

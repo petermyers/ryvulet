@@ -3,11 +3,11 @@ import type { KinesisStreamEvent, KinesisStreamRecord } from './records.ts';
 import type { EventEnvelope } from '@ryvulet/core';
 import type { SourceUow } from '@ryvulet/core';
 import { compress } from '@ryvulet/core';
-import { decode, outSkip, parseEvent } from '@ryvulet/core';
+import { decode, outSkip, parseEvent, redeemClaimChecks, type SourceOptions } from '@ryvulet/core';
 
-/** A uow per Kinesis record, its data parsed as an event (id: the record's eventID). */
-export function fromKinesis(event: KinesisStreamEvent): Stream<SourceUow<EventEnvelope, KinesisStreamRecord>> {
-  return strop(event.Records)
+/** A uow per Kinesis record, its data parsed as an event (id: the record's eventID). Claim-check events are redeemed when `options.claimCheck` is given. */
+export function fromKinesis(event: KinesisStreamEvent, options: SourceOptions = {}): Stream<SourceUow<EventEnvelope, KinesisStreamRecord>> {
+  const uows = strop(event.Records)
     .map((record) =>
       decode(record, () => ({
         id: record.eventID,
@@ -15,6 +15,7 @@ export function fromKinesis(event: KinesisStreamEvent): Stream<SourceUow<EventEn
       })),
     )
     .filter(outSkip);
+  return redeemClaimChecks(uows, options.claimCheck);
 }
 
 /** Test helper: a Kinesis Lambda event carrying `events`. */

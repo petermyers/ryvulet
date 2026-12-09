@@ -26,12 +26,13 @@ const OUT = join(ROOT, 'site');
 const CHECK = join(ROOT, '.docs-check');
 
 /** Packages in the order shown. */
-const PACKAGES = ['core', 'dynamodb', 'eventbridge', 'kinesis', 'sqs', 'sns'];
+const PACKAGES = ['core', 'dynamodb', 'eventbridge', 'kinesis', 'sqs', 'sns', 's3'];
 
 /** The group of a declaration, from its file (relative to the package's src/). */
 const GROUPS: Array<[RegExp, string]> = [
   [/^flavors\//, 'Flavors'],
   [/^(source|decode)\.ts$/, 'Sources'],
+  [/^claimcheck\.ts$/, 'Claim-check'],
   [/^(sinks|publish|send)\.ts$/, 'Sinks'],
   [/^queries\.ts$/, 'Queries'],
   [/^connector\.ts$/, 'Connectors'],

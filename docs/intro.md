@@ -129,6 +129,7 @@ published.map((e) => e.type); // => ['thing-submitted', 'fault']
 | `@ryvulet/kinesis` | `fromKinesis`, `publishToKinesis` |
 | `@ryvulet/sqs` | `fromSqsEvent`, `sendToSqs` |
 | `@ryvulet/sns` | `publishToSns` |
+| `@ryvulet/s3` | `fromS3Event`, object sinks and queries, `materializeS3`, `s3ClaimCheck` |
 
 ## Coming from aws-lambda-stream
 

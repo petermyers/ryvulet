@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Fault } from '@ryvulet/core';
 import { fromKinesis, toKinesisRecords, type KinesisStreamEvent } from '../src/index.ts';
+import { memoryClaimCheck } from '../../core/test/helpers.ts';
 
 describe('from/kinesis', () => {
   // upstream runs its tests with AWS_REGION=us-west-2 and NODE_ENV=test
@@ -76,5 +77,15 @@ describe('from/kinesis', () => {
     expect(expectedResponses).toContain(err.message.substring(0, 18));
     expect(err.uow).not.toBeNull();
     expect(err.uow).toEqual({ record: event.Records[0] });
+  });
+
+  it('redeems claim-check events when given a claim check', async () => {
+    const claimCheck = memoryClaimCheck();
+    const pointer = await claimCheck.store({ id: 'e1', type: 'big', timestamp: 1, data: 'payload' } as never);
+    const records = toKinesisRecords([pointer, { id: 'e2', type: 'small', timestamp: 2 }]);
+    const redeemed = await fromKinesis(records, { claimCheck }).toArray();
+    expect(redeemed.map((u) => u.event)).toMatchObject([{ type: 'big', data: 'payload' }, { type: 'small' }]);
+    const unredeemed = await fromKinesis(records).toArray();
+    expect(unredeemed[0]?.event).toHaveProperty('s3');
   });
 });

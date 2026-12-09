@@ -6,6 +6,8 @@ import {
   faulty,
   ratelimited,
   serializeEvent,
+  storeClaimChecks,
+  type ClaimCheck,
   type CompressionOptions,
   type PublishUow,
   type RateOptions,
@@ -26,6 +28,8 @@ export interface PublishToEventBridgeOptions extends EventBridgeConnectorOptions
   maxRequestSize?: number;
   /** Concurrent requests (default: env `PUBLISH_PARALLEL`, `PARALLEL`, else 8). */
   parallel?: number;
+  /** Store events too large to publish (e.g. `s3ClaimCheck()`) and publish a pointer instead. */
+  claimCheck?: ClaimCheck;
 }
 
 /** What `publishToEventBridge` adds to each uow. */
@@ -64,10 +68,18 @@ export function publishToEventBridge(
     };
   };
 
+  const entrySize = (uow: EventBridgePublished): number | undefined =>
+    uow.publishRequestEntry ? Buffer.byteLength(JSON.stringify(uow.publishRequestEntry)) : undefined;
+
   return <U extends PublishUow>(uows: Stream<U>) =>
     batchWithSize(
-      ratelimited(uows, options).map(toEntry),
-      (uow) => (uow.publishRequestEntry ? Buffer.byteLength(JSON.stringify(uow.publishRequestEntry)) : undefined),
+      storeClaimChecks(ratelimited(uows, options).map(toEntry), {
+        claimCheck: options.claimCheck,
+        tooLarge: (uow) => (entrySize(uow) ?? 0) > maxRequestSize,
+        rebuild: toEntry,
+        parallel,
+      }),
+      entrySize,
       { batchSize, maxRequestSize },
     )
       .map((batch) =>

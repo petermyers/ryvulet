@@ -48,3 +48,28 @@ and `EVENT_TABLE_NAME`, `BUS_NAME`, `BUS_SRC`, `STREAM_NAME`, `QUEUE_URL`, `TOPI
 `ENABLED_PIPELINES` / `DISABLED_PIPELINES` and `STREAM_RETRY_ENABLED`. An option given in
 code wins. Resource names are read at each request, so tests can set them in `beforeEach`,
 after the rules were built at import.
+
+## Claim-check for large events
+
+EventBridge takes events up to 256 KiB, Kinesis records up to 1 MiB. Give a publisher a claim
+check and it stores larger events in S3, publishing a pointer instead (the envelope and an
+`s3` location); give the consuming source the same claim check and it fetches them back.
+Without one, an event too large to publish is a fault.
+
+```ts
+import { handler } from '@ryvulet/core';
+import { publishToEventBridge } from '@ryvulet/eventbridge';
+import { s3ClaimCheck } from '@ryvulet/s3';
+import { fromSqsEvent, type SqsEvent } from '@ryvulet/sqs';
+
+const claimCheck = s3ClaimCheck(); // bucket: env CLAIMCHECK_BUCKET_NAME
+
+export const handle = handler(
+  (event: SqsEvent) => fromSqsEvent(event, { claimCheck }),
+  [/* rules that publish with publishToEventBridge({ claimCheck }) */],
+  { publish: publishToEventBridge({ claimCheck }) },
+);
+```
+
+Only the publishers and sources you pass it to use S3, so only those functions need
+`@ryvulet/s3` and `@aws-sdk/client-s3`.

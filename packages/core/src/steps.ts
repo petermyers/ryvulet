@@ -76,6 +76,25 @@ export function faultyStep<U extends FaultUow, R>(uows: Stream<U>, parallel: num
   return uows.map((uow) => faulty(uow, f)).parallel(parallel);
 }
 
+/**
+ * A step that sends each uow's `uow[requestField]` (uows without one pass through) and adds
+ * the result as `uow[responseField]`, `parallel` at a time, in order. A failure is a
+ * {@link Fault} for that uow. Most sinks and queries are one of these.
+ */
+export function requestStep<In extends string, Out extends string, Q, R>(
+  requestField: In,
+  responseField: Out,
+  send: (request: Q) => Promise<R>,
+  parallel: number,
+): <U extends { readonly [K in In]?: Q | undefined } & FaultUow>(uows: Stream<U>) => Stream<U & { readonly [K in Out]?: R }> {
+  return <U extends { readonly [K in In]?: Q | undefined } & FaultUow>(uows: Stream<U>) =>
+    faultyStep(uows, parallel, async (uow): Promise<U & { readonly [K in Out]?: R }> => {
+      const request = uow[requestField] as Q | undefined;
+      // An absent optional field is valid for `Out`, which TypeScript can't see for a generic `U`.
+      return (request === undefined ? uow : { ...uow, [responseField]: await send(request) }) as U & { readonly [K in Out]?: R };
+    });
+}
+
 /** The parallelism for a rule (default: env `PARALLEL`, else 4). */
 export function parallelOf(rule: { parallel?: number | undefined }): number {
   return rule.parallel ?? (Number(process.env['PARALLEL']) || 4);

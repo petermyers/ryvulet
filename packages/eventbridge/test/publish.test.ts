@@ -4,6 +4,7 @@ import { mockClient } from 'aws-sdk-client-mock';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Fault, clearClients, decompress, type EventEnvelope } from '@ryvulet/core';
 import { EventBridgeConnector, publishToEventBridge } from '../src/index.ts';
+import { memoryClaimCheck } from '../../core/test/helpers.ts';
 
 const event = (id: string, extra: object = {}): EventEnvelope => ({ id, type: 'p1', partitionKey: id, timestamp: 1, ...extra });
 
@@ -39,6 +40,20 @@ describe('publishToEventBridge', () => {
     vi.stubEnv('BUS_SRC', 'svc');
     await strop([{ emit: event('1') }]).through(publish).toArray();
     expect(eb.commandCalls(PutEventsCommand)[0]?.args[0].input.Entries?.[0]).toMatchObject({ EventBusName: 'late-bus', Source: 'svc' });
+  });
+
+  it('claim-checks events too large to publish, when given a claim check', async () => {
+    eb.on(PutEventsCommand).resolves({ FailedEntryCount: 0, Entries: [] });
+    const claimCheck = memoryClaimCheck();
+    const big = event('2', { data: 'x'.repeat(500) });
+    const out = await strop([{ emit: event('1') }, { emit: big }])
+      .through(publishToEventBridge({ maxRequestSize: 400, claimCheck }))
+      .toArray();
+    expect(out).toHaveLength(2);
+    const details = eb.commandCalls(PutEventsCommand).flatMap((c) => c.args[0].input.Entries ?? []).map((e) => JSON.parse(e.Detail ?? ''));
+    expect(details[1]).toMatchObject({ id: '2', s3: { bucket: 'mem', key: '2' } });
+    expect(details[1]).not.toHaveProperty('data');
+    expect(claimCheck.stored.get('2')).toMatchObject({ data: 'x'.repeat(500) });
   });
 
   it('passes on uows without an event, and uses the endpoint id', async () => {
