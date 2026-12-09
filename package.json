@@ -17,10 +17,10 @@
     "node": ">=26"
   },
   "scripts": {
-    "build": "npm run build --workspaces",
+    "build": "npm run build --workspaces --if-present",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "clean": "npm run clean --workspaces",
+    "clean": "npm run clean --workspaces --if-present",
     "docs": "node scripts/docs.ts",
     "coverage": "vitest run --coverage --coverage.include='packages/*/src/**'"
   },
