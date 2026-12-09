@@ -1,0 +1,27 @@
+import type { Stream } from 'strop';
+import type { EventEnvelope, EventMap, EventTypeMatcher, Matched } from './events.ts';
+import type { Uow } from './uow.ts';
+
+/** The fields every rule has, whatever its flavor. */
+export interface BaseRule<M extends EventMap, ET extends EventTypeMatcher<M>> {
+  /** Unique id; also the pipeline's name in logs, metrics and fault events. */
+  id: string;
+  /** Which events this rule handles. */
+  eventType: ET;
+  /** Extra conditions on the (typed) uow; all must hold. */
+  filters?: ReadonlyArray<(uow: Uow<Matched<M, ET>>) => boolean>;
+  /** Concurrent requests per pipeline (default: env PARALLEL, else 4). */
+  parallel?: number;
+}
+
+/**
+ * A rule, ready to run: built by a flavor (`materialize({...})`). `assemble` gives it
+ * every uow; the pipeline itself filters on event type.
+ */
+export interface Rule {
+  readonly id: string;
+  readonly flavor: string;
+  /** For prefiltering: does any rule want this event type? */
+  handles(type: string): boolean;
+  readonly pipeline: (uows: Stream<Uow<EventEnvelope>>) => Stream<Uow<EventEnvelope>>;
+}
