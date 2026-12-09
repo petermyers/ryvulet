@@ -58,6 +58,14 @@ describe('assemble', () => {
     expect(out.map((u) => `${u.pipeline}:${u.event.id}`).toSorted()).toEqual(['a:1', 'a:2', 'b:1', 'b:2']);
   });
 
+  it('drops events no rule handles before fan-out', async () => {
+    const seen: string[] = [];
+    const all: Rule = { id: 'all', flavor: 'test', handles: (t) => t === 'a', pipeline: (uows) => uows.tap((u) => void seen.push(u.event.id)) };
+    const out = await assemble(head(event('1', 'a'), event('2', 'b')), [all]).toArray();
+    expect(seen).toEqual(['1']);
+    expect(out.map((u) => u.event.id)).toEqual(['1']);
+  });
+
   it('publishes faults at the end, in the aws-lambda-stream fault event shape', async () => {
     vi.stubEnv('AWS_LAMBDA_FUNCTION_NAME', 'fn');
     const { published, publish } = recorder();

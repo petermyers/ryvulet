@@ -19,7 +19,7 @@ import {
 } from '@ryvulet/core';
 import { queryAllDynamoDB, type DynamoDBQueryOptions } from '../queries.ts';
 import type { QueryRequest } from '../requests.ts';
-import { insertedItem, normalize, type CollectedMeta, type CorrelationItem } from './collected.ts';
+import { ALL_TYPES, insertedItem, normalize, type CollectedMeta, type CorrelationItem } from './collected.ts';
 
 type In<M extends EventMap, ET> = Uow<Matched<M, ET>> & { readonly meta: CollectedMeta };
 type Correlated<M extends EventMap, ET> = In<M, ET> & { readonly correlated: ReadonlyArray<Event<M>> };
@@ -135,6 +135,6 @@ export function evaluate<M extends EventMap>(): <const ET extends EventTypeMatch
         return (Array.isArray(result) ? result : [result as Event<M>]).map((e) => ({ ...u, emit: e }));
       }).flatMap((us) => us);
       return rule.publish(emitted);
-    });
+    }, ALL_TYPES);
   };
 }

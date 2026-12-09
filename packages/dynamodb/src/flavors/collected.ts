@@ -72,3 +72,6 @@ export function normalize<U extends Uow>(uow: U, item: CollectedItem | Correlati
     event: item.event,
   };
 }
+
+/** `handles` for flavors that see collected events: their type is only known once unwrapped. */
+export const ALL_TYPES = (): boolean => true;

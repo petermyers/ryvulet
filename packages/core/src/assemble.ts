@@ -13,6 +13,7 @@ import type { SourceUow, Uow } from './uow.ts';
  *   else is done. Any other error, or a fault that `options.retryable` matches, fails the
  *   stream, so the invocation fails and the batch is retried.
  * - `options.enabledPipelines` / `disabledPipelines` (or the env vars) choose the rules.
+ * - Events no rule handles are dropped before fan-out.
  */
 export function assemble(head: Stream<SourceUow>, rules: readonly Rule[], options: Options = {}): Stream<Uow> {
   const opt = resolveOptions(options);
@@ -34,7 +35,9 @@ export function assemble(head: Stream<SourceUow>, rules: readonly Rule[], option
     return undefined;
   };
 
-  const source = head.catch(Fault, collect); // faults while decoding the input
+  const source = head
+    .catch(Fault, collect) // faults while decoding the input
+    .filter((uow) => active.some((rule) => rule.handles(uow.event.type))); // events no rule wants
   const lines = active.map((rule) =>
     source
       .fork()

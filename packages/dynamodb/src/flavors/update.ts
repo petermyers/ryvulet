@@ -19,7 +19,7 @@ import {
 import { batchGetDynamoDB, queryAllDynamoDB } from '../queries.ts';
 import type { BatchGetRequest, BatchGetResponse, Item, QueryRequest, UpdateRequest } from '../requests.ts';
 import { updateDynamoDB, type DynamoDBSinkOptions } from '../sinks.ts';
-import { insertedItem, normalize } from './collected.ts';
+import { ALL_TYPES, insertedItem, normalize } from './collected.ts';
 
 type In<M extends EventMap, ET> = Uow<Matched<M, ET>>;
 type Queried<M extends EventMap, ET> = In<M, ET> & { readonly queryRequest?: QueryRequest | undefined; readonly queryResponse?: Item[] };
@@ -80,6 +80,6 @@ export function update<M extends EventMap>(): <const ET extends EventTypeMatcher
         updateRequest: await rule.toUpdateRequest(u),
         fallbackUpdateRequest: await rule.toFallbackUpdateRequest?.(u),
       })).through(updates);
-    });
+    }, ALL_TYPES);
   };
 }

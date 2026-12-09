@@ -26,12 +26,15 @@ export interface Rule {
   readonly pipeline: (uows: Stream<Uow<EventEnvelope>>) => Stream<Uow<EventEnvelope>>;
 }
 
-/** The {@link Rule} for a flavor's pipeline. */
+/**
+ * The {@link Rule} for a flavor's pipeline. `handles` defaults to matching the rule's
+ * `eventType`; a flavor that unwraps events (e.g. collected events) passes its own.
+ */
 export function toRule(
   flavor: string,
   rule: { readonly id: string; readonly eventType: unknown },
   pipeline: Rule['pipeline'],
+  handles: Rule['handles'] = (type) => matchesEventType(rule.eventType as EventTypeMatcher<EventMap>, type),
 ): Rule {
-  const matcher = rule.eventType as EventTypeMatcher<EventMap>;
-  return { id: rule.id, flavor, handles: (type) => matchesEventType(matcher, type), pipeline };
+  return { id: rule.id, flavor, handles, pipeline };
 }

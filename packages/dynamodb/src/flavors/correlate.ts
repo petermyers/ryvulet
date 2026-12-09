@@ -14,7 +14,7 @@ import {
 } from '@ryvulet/core';
 import { putDynamoDB, type DynamoDBSinkOptions } from '../sinks.ts';
 import { ttlOf, type TtlOption } from '../ttl.ts';
-import { insertedItem, normalize, type CollectedMeta, type CorrelationItem } from './collected.ts';
+import { ALL_TYPES, insertedItem, normalize, type CollectedMeta, type CorrelationItem } from './collected.ts';
 
 type In<M extends EventMap, ET> = Uow<Matched<M, ET>> & { readonly meta: CollectedMeta };
 
@@ -70,6 +70,6 @@ export function correlate<M extends EventMap>(): <const ET extends EventTypeMatc
           return { ...u, key: pk, putRequest: { Item: item } };
         },
       ).through(put);
-    });
+    }, ALL_TYPES);
   };
 }
