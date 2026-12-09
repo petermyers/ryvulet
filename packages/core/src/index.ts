@@ -25,6 +25,7 @@ export {
   type FaultEvent,
 } from './faults.ts';
 export { outLatched, outSourceIsSelf } from './filters.ts';
+export { sendMessages, type MessageOf, type Sender, type SendMessagesRule } from './flavors/sendMessages.ts';
 export { handler, type Source } from './handler.ts';
 export { resolveOptions, type Options, type PublishUow, type Publisher } from './options.ts';
 export { ratelimited, type RateOptions } from './ratelimit.ts';

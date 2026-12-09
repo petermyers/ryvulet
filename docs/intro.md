@@ -123,7 +123,7 @@ published.map((e) => e.type); // => ['thing-submitted', 'fault']
 
 | Package | What it has |
 | --- | --- |
-| `@ryvulet/core` | events, rules, `assemble`/`handler`, faults, common steps and filters |
+| `@ryvulet/core` | events, rules, `assemble`/`handler`, faults, common steps and filters, claim-check, the `sendMessages` flavor |
 | `@ryvulet/dynamodb` | `fromDynamodb`, connector, sinks, queries; flavors `materialize`, `update`, `cdc`, `collect`, `correlate`, `evaluate`, `expired`, `job` |
 | `@ryvulet/eventbridge` | `fromEventBridge`, `publishToEventBridge` |
 | `@ryvulet/kinesis` | `fromKinesis`, `publishToKinesis` |
