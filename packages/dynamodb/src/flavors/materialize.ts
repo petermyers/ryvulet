@@ -1,11 +1,22 @@
 import type { Stream } from 'strop';
+import {
+  commonSteps,
+  faultyStep,
+  onEvents,
+  parallelOf,
+  toRule,
+  type BaseRule,
+  type CommonSteps,
+  type EventEnvelope,
+  type EventMap,
+  type EventTypeMatcher,
+  type Matched,
+  type Rule,
+  type Stepped,
+  type Uow,
+} from '@ryvulet/core';
 import type { UpdateRequest } from '../requests.ts';
-import { matchesEventType, type EventEnvelope, type EventMap, type EventTypeMatcher, type Matched } from '@ryvulet/core';
-import { faulty } from '@ryvulet/core';
-import type { BaseRule, Rule } from '@ryvulet/core';
 import { updateDynamoDB, type DynamoDBSinkOptions } from '../sinks.ts';
-import type { Uow } from '@ryvulet/core';
-import { commonSteps, onEvents, parallelOf, type CommonSteps, type Stepped } from '@ryvulet/core';
 
 export interface MaterializeRule<M extends EventMap, ET extends EventTypeMatcher<M>, S = never>
   extends BaseRule<M, ET>,
@@ -24,21 +35,12 @@ export function materialize<M extends EventMap>(): <const ET extends EventTypeMa
   return (rule) => {
     const parallel = parallelOf(rule);
     const update = updateDynamoDB(rule);
-    return {
-      id: rule.id,
-      flavor: 'materialize',
-      handles: (type) => matchesEventType(rule.eventType as EventTypeMatcher<EventMap>, type),
-      pipeline: (uows: Stream<Uow<EventEnvelope>>) =>
-        commonSteps(onEvents(uows, rule), rule)
-          .map((uow) =>
-            faulty(uow, async (u) => ({
-              ...u,
-              updateRequest: await rule.toUpdateRequest(u),
-              fallbackUpdateRequest: rule.toFallbackUpdateRequest ? await rule.toFallbackUpdateRequest(u) : undefined,
-            })),
-          )
-          .parallel(parallel)
-          .through(update),
-    };
+    return toRule('materialize', rule, (uows: Stream<Uow<EventEnvelope>>) =>
+      faultyStep(commonSteps(onEvents(uows, rule), rule), parallel, async (u) => ({
+        ...u,
+        updateRequest: await rule.toUpdateRequest(u),
+        fallbackUpdateRequest: await rule.toFallbackUpdateRequest?.(u),
+      })).through(update),
+    );
   };
 }

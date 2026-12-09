@@ -1,5 +1,5 @@
 import type { Stream } from 'strop';
-import type { EventEnvelope, EventMap, EventTypeMatcher, Matched } from './events.ts';
+import { matchesEventType, type EventEnvelope, type EventMap, type EventTypeMatcher, type Matched } from './events.ts';
 import type { Uow } from './uow.ts';
 
 /** The fields every rule has, whatever its flavor. */
@@ -24,4 +24,14 @@ export interface Rule {
   /** For prefiltering: does any rule want this event type? */
   handles(type: string): boolean;
   readonly pipeline: (uows: Stream<Uow<EventEnvelope>>) => Stream<Uow<EventEnvelope>>;
+}
+
+/** The {@link Rule} for a flavor's pipeline. */
+export function toRule(
+  flavor: string,
+  rule: { readonly id: string; readonly eventType: unknown },
+  pipeline: Rule['pipeline'],
+): Rule {
+  const matcher = rule.eventType as EventTypeMatcher<EventMap>;
+  return { id: rule.id, flavor, handles: (type) => matchesEventType(matcher, type), pipeline };
 }

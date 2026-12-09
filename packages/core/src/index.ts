@@ -3,7 +3,7 @@ export { backoff } from './backoff.ts';
 export { batchWithSize, type SizedBatchOptions } from './batch.ts';
 export { cachedClient, clearClients, clientConfig, type ClientOptions } from './client.ts';
 export { decode, outSkip, parseEvent, skipTag } from './decode.ts';
-export type { Event, EventEnvelope, EventMap, EventType, EventTypeMatcher, Matched } from './events.ts';
+export type { Event, EventDraft, EventEnvelope, EventMap, EventType, EventTypeMatcher, Matched } from './events.ts';
 export { matchesEventType } from './events.ts';
 export {
   FAULT_COMPRESSION_IGNORE,
@@ -15,13 +15,15 @@ export {
   toFaultEvent,
   type FaultEvent,
 } from './faults.ts';
+export { outLatched, outSourceIsSelf } from './filters.ts';
 export { handler, type Source } from './handler.ts';
 export { resolveOptions, type Options, type PublishUow, type Publisher } from './options.ts';
 export { ratelimited, type RateOptions } from './ratelimit.ts';
 export { isRetryableError, retryable } from './retry.ts';
-export type { BaseRule, Rule } from './rules.ts';
+export { toRule, type BaseRule, type Rule } from './rules.ts';
 export {
   commonSteps,
+  faultyStep,
   onEvents,
   parallelOf,
   type CommonSteps,

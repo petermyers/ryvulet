@@ -20,6 +20,8 @@ export interface EventEnvelope<T extends string = string> {
   tags?: Record<string, string>;
   /** For change events: the item's images before and after. */
   raw?: { new?: unknown; old?: unknown };
+  /** For higher-order events: the events that triggered this one. */
+  triggers?: ReadonlyArray<Pick<EventEnvelope, 'id' | 'type' | 'timestamp'>>;
 }
 
 /** The event of type `K` (default: any type in `M`): a union discriminated by `type`. */
@@ -57,3 +59,11 @@ export function matchesEventType(matcher: EventTypeMatcher<EventMap>, type: stri
   if (typeof matcher === 'function') return matcher(type);
   return matcher.includes(type);
 }
+
+/**
+ * An event to emit, before the envelope is filled in: its `type` and payload, with any
+ * envelope fields (`id`, `timestamp`, ...) that differ from the defaults the flavor uses.
+ */
+export type EventDraft<M extends EventMap, K extends EventType<M> = EventType<M>> = {
+  [P in K]: Partial<EventEnvelope<P>> & { type: P } & M[P];
+}[K];

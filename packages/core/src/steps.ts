@@ -2,7 +2,7 @@ import { strop, type Stream } from 'strop';
 import { matchesEventType, type EventEnvelope, type EventMap, type EventTypeMatcher, type Matched } from './events.ts';
 import { faulty } from './faults.ts';
 import type { BaseRule } from './rules.ts';
-import type { Uow } from './uow.ts';
+import type { FaultUow, Uow } from './uow.ts';
 
 /** Combine each group's uows into the latest one, which carries the group as `batch`. */
 export interface CompactOptions<U> {
@@ -69,6 +69,11 @@ export function commonSteps<U extends Uow, S>(uows: Stream<U>, rule: CommonSteps
       }),
     ).flatMap((items) => items),
   ) as Stream<Stepped<U, S>>;
+}
+
+/** `f` on each uow, `parallel` at a time, in order; a failure is a {@link Fault} for that uow. */
+export function faultyStep<U extends FaultUow, R>(uows: Stream<U>, parallel: number, f: (uow: U) => R | Promise<R>): Stream<R> {
+  return uows.map((uow) => faulty(uow, f)).parallel(parallel);
 }
 
 /** The parallelism for a rule (default: env `PARALLEL`, else 4). */
