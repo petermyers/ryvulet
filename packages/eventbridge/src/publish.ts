@@ -34,8 +34,8 @@ export interface EventBridgePublished {
 }
 
 /**
- * Publish each uow's `event` (with the standard tags added) to an event bus, in batches by
- * count and size. Uows without an event pass through. A failed request is a fault for its
+ * Publish each uow's `emit` (with the standard tags added) to an event bus, in batches by
+ * count and size. Uows with nothing to emit pass through. A failed request is a fault for its
  * batch; an event too large to publish is a fault for its uow.
  */
 export function publishToEventBridge(
@@ -52,16 +52,16 @@ export function publishToEventBridge(
   const connector = new EventBridgeConnector(options);
 
   const toEntry = <U extends PublishUow>(uow: U): U & EventBridgePublished => {
-    if (!uow.event || Object.keys(uow.event).length === 0) return uow;
-    const event = adornStandardTags(uow.event, uow.pipeline);
+    if (!uow.emit || Object.keys(uow.emit).length === 0) return uow;
+    const emit = adornStandardTags(uow.emit, uow.pipeline);
     return {
       ...uow,
-      event,
+      emit,
       publishRequestEntry: {
         EventBusName: busName,
         Source: source,
-        DetailType: event.type,
-        Detail: serializeEvent(event, options),
+        DetailType: emit.type,
+        Detail: serializeEvent(emit, options),
       },
     };
   };

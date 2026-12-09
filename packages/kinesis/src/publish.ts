@@ -30,8 +30,8 @@ export interface KinesisPublished {
 }
 
 /**
- * Publish each uow's `event` (with the standard tags added) to a Kinesis stream, keyed by
- * its `partitionKey` (else its `id`), in batches by count and size. Uows without an event
+ * Publish each uow's `emit` (with the standard tags added) to a Kinesis stream, keyed by
+ * its `partitionKey` (else its `id`), in batches by count and size. Uows with nothing to emit
  * pass through. A failed request is a fault for its batch; an event too large to publish is
  * a fault for its uow.
  */
@@ -46,12 +46,12 @@ export function publishToKinesis(
   const connector = new KinesisConnector(options);
 
   const toEntry = <U extends PublishUow>(uow: U): U & KinesisPublished => {
-    if (!uow.event || Object.keys(uow.event).length === 0) return uow;
-    const event = adornStandardTags(uow.event, uow.pipeline);
+    if (!uow.emit || Object.keys(uow.emit).length === 0) return uow;
+    const emit = adornStandardTags(uow.emit, uow.pipeline);
     return {
       ...uow,
-      event,
-      publishRequestEntry: { Data: Buffer.from(serializeEvent(event, options)), PartitionKey: event.partitionKey ?? event.id },
+      emit,
+      publishRequestEntry: { Data: Buffer.from(serializeEvent(emit, options)), PartitionKey: emit.partitionKey ?? emit.id },
     };
   };
   // The size Kinesis counts: the data and the partition key.

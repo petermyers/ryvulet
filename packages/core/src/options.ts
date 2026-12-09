@@ -2,15 +2,18 @@ import type { Stream } from 'strop';
 import { retryable } from './retry.ts';
 import type { EventEnvelope } from './events.ts';
 
-/** A uow for a {@link Publisher}: its `event` is published (if it has one). */
+/**
+ * A uow for a {@link Publisher}: its `emit` is published (if it has one). `event` stays
+ * the event that triggered the uow.
+ */
 export interface PublishUow {
-  readonly event?: EventEnvelope | undefined;
+  readonly emit?: EventEnvelope | undefined;
   /** Tagged on the published event. */
   readonly pipeline?: string | undefined;
 }
 
 /**
- * Publishes the event of every uow it is given, passing the uows on. Failures are
+ * Publishes the `emit` of every uow it is given, passing the uows on. Failures are
  * {@link Fault}s for the uow (or batch) concerned.
  */
 export type Publisher = <U extends PublishUow>(uows: Stream<U>) => Stream<U>;

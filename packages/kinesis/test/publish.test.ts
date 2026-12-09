@@ -16,7 +16,7 @@ describe('publishToKinesis', () => {
 
   it('publishes keyed by partitionKey, else id, in batches', async () => {
     kinesis.on(PutRecordsCommand).resolves({ FailedRecordCount: 0, Records: [] });
-    const out = await strop([{ event: event('1', { partitionKey: 'k1' }) }, { event: event('2') }, {}])
+    const out = await strop([{ emit: event('1', { partitionKey: 'k1' }) }, { emit: event('2') }, {}])
       .through(publishToKinesis({ streamName: 's1', batchSize: 2 }))
       .toArray();
     expect(out).toHaveLength(3);
@@ -29,7 +29,7 @@ describe('publishToKinesis', () => {
   it('faults an oversized record and a failed batch', async () => {
     kinesis.on(PutRecordsCommand).rejects(new Error('down'));
     const errors: Fault[] = [];
-    await strop([{ event: event('1') }, { event: event('2', { data: 'x'.repeat(300) }) }])
+    await strop([{ emit: event('1') }, { emit: event('2', { data: 'x'.repeat(300) }) }])
       .through(publishToKinesis({ maxRecordSize: 300 }))
       .errors((e) => void errors.push(e as Fault))
       .toArray();

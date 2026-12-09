@@ -50,7 +50,7 @@ export function assemble(head: Stream<SourceUow>, rules: readonly Rule[], option
       if (!opt.publish) {
         return ctl.error(new Error(`${faults.length} fault(s) but no publish option to publish them with`));
       }
-      const events = faults.splice(0).map((fault) => ({ record: undefined, event: limitFaultSize(fault, opt) }));
+      const events = faults.splice(0).map((fault) => ({ emit: limitFaultSize(fault, opt) }));
       const published = opt
         .publish(strop(events))
         // A fault while publishing faults is not handled: fail the invocation.

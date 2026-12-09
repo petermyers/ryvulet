@@ -19,22 +19,22 @@ describe('publishToEventBridge', () => {
 
   it('tags, batches and publishes', async () => {
     eb.on(PutEventsCommand).resolves({ FailedEntryCount: 0, Entries: [{ EventId: 'e' }] });
-    const uows = [1, 2, 3].map((i) => ({ pipeline: 'p', event: event(`${i}`) }));
+    const uows = [1, 2, 3].map((i) => ({ pipeline: 'p', emit: event(`${i}`) }));
     const out = await strop(uows).through(publishToEventBridge({ busName: 'b1', batchSize: 2 })).toArray();
 
-    expect(out.map((u) => u.event.id)).toEqual(['1', '2', '3']);
+    expect(out.map((u) => u.emit?.id)).toEqual(['1', '2', '3']);
     const calls = eb.commandCalls(PutEventsCommand).map((c) => c.args[0].input);
     expect(calls.map((c) => c.Entries?.length)).toEqual([2, 1]);
     const entry = calls[0]?.Entries?.[0];
     expect(entry).toMatchObject({ EventBusName: 'b1', Source: 'custom', DetailType: 'p1' });
-    expect(JSON.parse(entry?.Detail ?? '')).toEqual(out[0]?.event);
-    expect(out[0]?.event.tags).toMatchObject({ pipeline: 'p', region: 'us-west-2', skip: 'true' });
+    expect(JSON.parse(entry?.Detail ?? '')).toEqual(out[0]?.emit);
+    expect(out[0]?.emit.tags).toMatchObject({ pipeline: 'p', region: 'us-west-2', skip: 'true' });
     expect(out[0]?.publishResponse).toEqual({ Entries: [{ EventId: 'e' }], attempts: 1 });
   });
 
   it('passes on uows without an event, and uses the endpoint id', async () => {
     eb.on(PutEventsCommand).resolves({ FailedEntryCount: 0, Entries: [] });
-    const out = await strop([{ event: undefined }, { event: event('1') }])
+    const out = await strop([{ emit: undefined }, { emit: event('1') }])
       .through(publishToEventBridge({ endpointId: 'ep' }))
       .toArray();
     expect(out).toHaveLength(2);
@@ -46,7 +46,7 @@ describe('publishToEventBridge', () => {
     eb.on(PutEventsCommand).resolves({ FailedEntryCount: 0, Entries: [] });
     const big = 'x'.repeat(200);
     const fault = event('f', { type: 'fault', uow: { record: big } });
-    const out = await strop([{ event: event('1', { data: big }) }, { event: fault }])
+    const out = await strop([{ emit: event('1', { data: big }) }, { emit: fault }])
       .through(publishToEventBridge({ compressionThreshold: 100 }))
       .toArray();
     const [plain, faultEntry] = out.map((u) => u.publishRequestEntry?.Detail ?? '');
@@ -58,13 +58,13 @@ describe('publishToEventBridge', () => {
   it('faults a failed batch and an oversized event', async () => {
     eb.on(PutEventsCommand).rejects(new Error('down'));
     const errors: Fault[] = [];
-    const out = await strop([{ event: event('1') }, { event: event('2', { data: 'x'.repeat(500) }) }])
+    const out = await strop([{ emit: event('1') }, { emit: event('2', { data: 'x'.repeat(500) }) }])
       .through(publishToEventBridge({ maxRequestSize: 400 }))
       .errors((e) => void errors.push(e as Fault))
       .toArray();
     expect(out).toEqual([]);
     expect(errors.map((e) => e.message)).toEqual([expect.stringContaining('exceeded max: 400'), 'down']);
-    expect(errors[1]?.uow).toMatchObject({ batch: [{ event: { id: '1' } }] });
+    expect(errors[1]?.uow).toMatchObject({ batch: [{ emit: { id: '1' } }] });
   });
 });
 
