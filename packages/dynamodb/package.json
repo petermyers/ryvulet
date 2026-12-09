@@ -1,0 +1,46 @@
+{
+  "name": "@ryvulet/dynamodb",
+  "version": "0.0.0",
+  "description": "DynamoDB for ryvulet: stream source, connector, sinks and the DynamoDB flavors (materialize, ...).",
+  "license": "MIT",
+  "author": "Peter Myers",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@ryvulet/core": "0.0.0",
+    "strop": "^1.0.0"
+  },
+  "peerDependencies": {
+    "@aws-sdk/client-dynamodb": "^3",
+    "@aws-sdk/lib-dynamodb": "^3",
+    "@aws-sdk/util-dynamodb": "^3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/petermyers/tributary.git",
+    "directory": "packages/dynamodb"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

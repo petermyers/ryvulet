@@ -1,0 +1,77 @@
+import { strop, type Stream } from 'strop';
+import { matchesEventType, type EventEnvelope, type EventMap, type EventTypeMatcher, type Matched } from './events.ts';
+import { faulty } from './faults.ts';
+import type { BaseRule } from './rules.ts';
+import type { Uow } from './uow.ts';
+
+/** Combine each group's uows into the latest one, which carries the group as `batch`. */
+export interface CompactOptions<U> {
+  /** Group key (default: the event's partitionKey). */
+  group?: (uow: U) => string;
+  /** Order within a group; the last one is kept (default: by event timestamp). */
+  sort?: (a: U, b: U) => number;
+}
+
+/** What `splitOn` adds: one uow per element. */
+export interface SplitFields<S> {
+  readonly split: S;
+  readonly splitOnTotal: number;
+  readonly splitOnItemNumber: number;
+}
+
+/** The rule fields for the common first steps of a flavor. */
+export interface CommonSteps<U, S> {
+  /** Process only the latest event per group (e.g. per partition key) in a batch. */
+  compact?: true | CompactOptions<U>;
+  /** Fan each uow out into one per element (available to later steps as `uow.split`). */
+  splitOn?: (uow: U) => readonly S[];
+}
+
+/** The uow type after the common steps: with `split` when the rule splits. */
+export type Stepped<U, S> = [S] extends [never] ? U : U & SplitFields<S>;
+
+/** The event-type filter and user filters, narrowing the uow to the rule's events. */
+export function onEvents<M extends EventMap, ET extends EventTypeMatcher<M>>(
+  uows: Stream<Uow<EventEnvelope>>,
+  rule: BaseRule<M, ET>,
+): Stream<Uow<Matched<M, ET>>> {
+  const matcher = rule.eventType as EventTypeMatcher<EventMap>;
+  const filters = rule.filters ?? [];
+  return uows
+    .filter((uow) => matchesEventType(matcher, uow.event.type))
+    .map((uow) => uow as unknown as Uow<Matched<M, ET>>)
+    .filter((uow) => filters.every((f) => f(uow)));
+}
+
+/** `compact`, then `splitOn`, as the rule asks. */
+export function commonSteps<U extends Uow, S>(uows: Stream<U>, rule: CommonSteps<U, S>): Stream<Stepped<U, S>> {
+  let out: Stream<U> = uows;
+  if (rule.compact) {
+    const { group = (u: U) => u.event.partitionKey ?? u.event.id, sort = (a: U, b: U) => a.event.timestamp - b.event.timestamp } =
+      rule.compact === true ? {} : rule.compact;
+    out = out
+      .collect()
+      .flatMap((all) => {
+        const groups = Map.groupBy(all, group);
+        return [...groups.values()].map((batch) => {
+          const sorted = batch.toSorted(sort);
+          return { ...(sorted.at(-1) as U), batch: sorted };
+        });
+      });
+  }
+  const { splitOn } = rule;
+  if (!splitOn) return out as Stream<Stepped<U, S>>;
+  return out.flatMap((uow) =>
+    strop(
+      faulty(uow, (u) => {
+        const values = splitOn(u);
+        return values.map((split, i) => ({ ...u, split, splitOnTotal: values.length, splitOnItemNumber: i + 1 }));
+      }),
+    ).flatMap((items) => items),
+  ) as Stream<Stepped<U, S>>;
+}
+
+/** The parallelism for a rule (default: env `PARALLEL`, else 4). */
+export function parallelOf(rule: { parallel?: number | undefined }): number {
+  return rule.parallel ?? (Number(process.env['PARALLEL']) || 4);
+}

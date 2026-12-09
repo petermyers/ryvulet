@@ -1,11 +1,14 @@
 {
   "compilerOptions": {
     "target": "es2024",
-    "lib": ["esnext"],
+    "lib": [
+      "esnext"
+    ],
     "module": "nodenext",
     "moduleResolution": "nodenext",
-    "types": ["node"],
-
+    "types": [
+      "node"
+    ],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
@@ -13,7 +16,6 @@
     "noFallthroughCasesInSwitch": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
     "isolatedDeclarations": true,
@@ -21,7 +23,15 @@
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "customConditions": [
+      "source"
+    ]
   },
-  "include": ["src", "test", "scripts", "vitest.config.ts"]
+  "include": [
+    "packages/*/src",
+    "packages/*/test",
+    "scripts",
+    "vitest.config.ts"
+  ]
 }
