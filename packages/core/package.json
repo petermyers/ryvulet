@@ -1,7 +1,7 @@
 {
   "name": "@ryvulet/core",
   "version": "0.0.0",
-  "description": "Core of ryvulet: events, rules, assemble, faults and handler.",
+  "description": "Core of ryvulet, typed event stream processing for AWS Lambda: events, rules, assemble and handler, faults, steps, claim-check and sendMessages.",
   "license": "MIT",
   "author": "Peter Myers",
   "type": "module",

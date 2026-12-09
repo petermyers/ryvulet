@@ -1,7 +1,7 @@
 {
   "name": "@ryvulet/dynamodb",
   "version": "0.0.0",
-  "description": "DynamoDB for ryvulet: stream source, connector, sinks and the DynamoDB flavors (materialize, ...).",
+  "description": "DynamoDB for ryvulet: stream source, connector, sinks, queries, and the flavors materialize, update, cdc, collect, correlate, evaluate, expired and job.",
   "license": "MIT",
   "author": "Peter Myers",
   "type": "module",

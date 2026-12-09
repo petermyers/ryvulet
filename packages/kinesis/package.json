@@ -1,7 +1,7 @@
 {
   "name": "@ryvulet/kinesis",
   "version": "0.0.0",
-  "description": "Kinesis for ryvulet: stream source.",
+  "description": "Kinesis for ryvulet: stream source and publisher.",
   "license": "MIT",
   "author": "Peter Myers",
   "type": "module",

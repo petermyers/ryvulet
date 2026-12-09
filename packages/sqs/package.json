@@ -1,7 +1,7 @@
 {
   "name": "@ryvulet/sqs",
   "version": "0.0.0",
-  "description": "SQS for ryvulet: queue source.",
+  "description": "SQS for ryvulet: queue source and sender.",
   "license": "MIT",
   "author": "Peter Myers",
   "type": "module",
