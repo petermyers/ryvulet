@@ -35,7 +35,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/petermyers/tributary.git",
+    "url": "git+https://github.com/petermyers/ryvulet.git",
     "directory": "packages/s3"
   },
   "publishConfig": {

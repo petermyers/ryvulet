@@ -1,6 +1,6 @@
 // Ported from aws-lambda-stream test/unit/from/sqs.test.js
 //
-// Skipped (tributary has no record-only `fromSqs` source, nor `fromS3`/`toS3Records`):
+// Skipped (ryvulet has no record-only `fromSqs` source, nor `fromS3`/`toS3Records`):
 // - 'should parse records'
 // - 'should parse s3 wrapped in sns wrapped in sqs records'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

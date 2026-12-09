@@ -34,7 +34,7 @@ ddb.commandCalls(UpdateCommand).map((c) => c.args[0].input.Key); // => [{ pk: '1
 
 ## A complete service
 
-[`examples/bff-service`](https://github.com/petermyers/tributary/tree/main/examples/bff-service)
+[`examples/bff-service`](https://github.com/petermyers/ryvulet/tree/main/examples/bff-service)
 is the aws-lambda-stream bff template, ported: a listener that saves the things from domain
 events with `materialize`, and a trigger that publishes domain events for changes with `cdc`
 and runs a `job`, each with tests. It also shows one events map per function: the listener's

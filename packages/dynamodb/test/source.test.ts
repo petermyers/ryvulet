@@ -16,7 +16,7 @@ describe('from/dynamodb', () => {
   });
 
   // Note: upstream sets `OldImage`/`NewImage` and `raw.new`/`raw.old` to undefined when the image
-  // is absent; tributary omits those keys. `toEqual` treats the two the same.
+  // is absent; ryvulet omits those keys. `toEqual` treats the two the same.
 
   it('should parse INSERT record', async () => {
     const events = toDynamodbRecords([

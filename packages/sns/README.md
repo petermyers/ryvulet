@@ -6,5 +6,5 @@ SNS for ryvulet: publisher.
 npm install @ryvulet/sns @aws-sdk/client-sns
 ```
 
-Part of [ryvulet](https://github.com/petermyers/tributary): typed event stream processing for AWS Lambda.
-See the [documentation](https://petermyers.github.io/tributary/#sns).
+Part of [ryvulet](https://github.com/petermyers/ryvulet): typed event stream processing for AWS Lambda.
+See the [documentation](https://petermyers.github.io/ryvulet/#sns).

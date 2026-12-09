@@ -6,5 +6,5 @@ Core of ryvulet, typed event stream processing for AWS Lambda: events, rules, as
 npm install @ryvulet/core
 ```
 
-Part of [ryvulet](https://github.com/petermyers/tributary): typed event stream processing for AWS Lambda.
-See the [documentation](https://petermyers.github.io/tributary/#core).
+Part of [ryvulet](https://github.com/petermyers/ryvulet): typed event stream processing for AWS Lambda.
+See the [documentation](https://petermyers.github.io/ryvulet/#core).
