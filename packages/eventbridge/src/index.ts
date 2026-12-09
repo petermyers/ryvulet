@@ -6,4 +6,4 @@ export {
 } from './connector.ts';
 export { publishToEventBridge, type EventBridgePublished, type PublishToEventBridgeOptions } from './publish.ts';
 export type * from './records.ts';
-export { fromEventBridge, toEventBridgeRecord } from './source.ts';
+export { fromCron, fromEventBridge, toEventBridgeRecord, type CronEvent } from './source.ts';

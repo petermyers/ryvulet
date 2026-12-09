@@ -35,13 +35,14 @@ dependencies.
 
 | Package | |
 | --- | --- |
-| [`@ryvulet/core`](packages/core) | events, rules, `assemble`/`handler`, `pipeline`, faults, steps and filters, claim-check, `sendMessages` |
+| [`@ryvulet/core`](packages/core) | events, rules, `assemble`/`handler`, `pipeline`, faults, steps and filters, `fetchHttp`, claim-check, `sendMessages` |
 | [`@ryvulet/dynamodb`](packages/dynamodb) | `fromDynamodb`, connector, sinks, queries; `materialize`, `update`, `cdc`, `collect`, `correlate`, `evaluate`, `expired`, `job` |
-| [`@ryvulet/eventbridge`](packages/eventbridge) | `fromEventBridge`, `publishToEventBridge` |
+| [`@ryvulet/eventbridge`](packages/eventbridge) | `fromEventBridge`, `fromCron`, `publishToEventBridge` |
 | [`@ryvulet/kinesis`](packages/kinesis) | `fromKinesis`, `publishToKinesis` |
 | [`@ryvulet/sqs`](packages/sqs) | `fromSqsEvent`, `fromSqs`, `sendToSqs` |
 | [`@ryvulet/sns`](packages/sns) | `fromSns`, `publishToSns` |
 | [`@ryvulet/s3`](packages/s3) | `fromS3Event`, `fromS3`, `fromSqsSnsS3`, object sinks and queries, `materializeS3`, `s3ClaimCheck` |
+| [`@ryvulet/cognito`](packages/cognito) | `fromCognito`, `cognitoHandler` |
 
 ## Development
 

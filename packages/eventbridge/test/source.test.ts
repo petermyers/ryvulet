@@ -1,6 +1,6 @@
 // Ported from aws-lambda-stream test/unit/from/eventbridge.test.js
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fromEventBridge, toEventBridgeRecord } from '../src/index.ts';
+import { fromCron, fromEventBridge, toEventBridgeRecord } from '../src/index.ts';
 
 describe('from/eventbridge', () => {
   // upstream runs its tests with AWS_REGION=us-west-2 and NODE_ENV=test
@@ -43,5 +43,17 @@ describe('from/eventbridge: edge cases', () => {
   it('defaults the region to us-west-2', () => {
     vi.stubEnv('AWS_REGION', undefined);
     expect(toEventBridgeRecord({ type: 't1' }).region).toBe('us-west-2');
+  });
+
+  it('fromCron: the schedule input as the event, with defaults', async () => {
+    const [scheduled] = await fromCron({ time: '2022-08-05T00:00:00Z', 'detail-type': 'Scheduled Event' }).toArray();
+    expect(scheduled?.event).toMatchObject({ type: 'cron', timestamp: Date.parse('2022-08-05T00:00:00Z'), id: expect.any(String) });
+    const [custom] = await fromCron({ type: 'nightly-report', id: 'r1', timestamp: 5 }).toArray();
+    expect(custom?.event).toMatchObject({ type: 'nightly-report', id: 'r1', timestamp: 5 });
+    const before = Date.now();
+    const [bare] = await fromCron({ time: 'not a date' }).toArray();
+    expect(bare?.event.timestamp).toBeGreaterThanOrEqual(before);
+    const [none] = await fromCron({}).toArray();
+    expect(none?.record).toEqual({});
   });
 });

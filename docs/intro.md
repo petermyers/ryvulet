@@ -123,13 +123,14 @@ published.map((e) => e.type); // => ['thing-submitted', 'fault']
 
 | Package | What it has |
 | --- | --- |
-| `@ryvulet/core` | events, rules, `assemble`/`handler`, `pipeline`, faults, common steps and filters, claim-check, the `sendMessages` flavor |
+| `@ryvulet/core` | events, rules, `assemble`/`handler`, `pipeline`, faults, common steps and filters, `fetchHttp`, claim-check, the `sendMessages` flavor |
 | `@ryvulet/dynamodb` | `fromDynamodb`, connector, sinks, queries; flavors `materialize`, `update`, `cdc`, `collect`, `correlate`, `evaluate`, `expired`, `job` |
-| `@ryvulet/eventbridge` | `fromEventBridge`, `publishToEventBridge` |
+| `@ryvulet/eventbridge` | `fromEventBridge`, `fromCron`, `publishToEventBridge` |
 | `@ryvulet/kinesis` | `fromKinesis`, `publishToKinesis` |
 | `@ryvulet/sqs` | `fromSqsEvent`, `fromSqs`, `sendToSqs` |
 | `@ryvulet/sns` | `fromSns`, `publishToSns` |
 | `@ryvulet/s3` | `fromS3Event`, `fromS3`, `fromSqsSnsS3`, object sinks and queries, `materializeS3`, `s3ClaimCheck` |
+| `@ryvulet/cognito` | `fromCognito`, `cognitoHandler` |
 
 ## Coming from aws-lambda-stream
 

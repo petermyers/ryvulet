@@ -5,6 +5,7 @@
   "description": "Typed, stream-based AWS Lambda event processing: a TypeScript port of aws-lambda-stream, built on strop.",
   "workspaces": [
     "packages/core",
+    "packages/cognito",
     "packages/dynamodb",
     "packages/eventbridge",
     "packages/kinesis",
