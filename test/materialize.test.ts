@@ -86,7 +86,7 @@ describe('materialize: runtime', () => {
     const out = await rule.pipeline(input).catch(Fault, (f) => void faults.push(f)).toArray();
     expect(out.map((u) => u.event.id)).toEqual(['1', '4']);
     expect(written.map((r) => r.Key['pk'])).toEqual(['a', 'c']);
-    expect(faults.map((f) => [f.message, f.uow.event.id])).toEqual([['cannot map', '3']]);
+    expect(faults.map((f) => [f.message, 'event' in f.uow && f.uow.event.id])).toEqual([['cannot map', '3']]);
     expect(rule.handles('thing-created')).toBe(true);
     expect(rule.handles('order-placed')).toBe(false);
   });
