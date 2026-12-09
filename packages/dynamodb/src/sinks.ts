@@ -62,6 +62,7 @@ export function pkCondition(fieldName = 'pk'): { ConditionExpression: string } {
   return { ConditionExpression: `attribute_not_exists(${fieldName})` };
 }
 
+/** Options for {@link updateDynamoDB} and {@link putDynamoDB}. */
 export interface DynamoDBSinkOptions extends DynamoDBConnectorOptions, RateOptions {
   /** Concurrent requests (default: env `UPDATE_PARALLEL`, `PARALLEL`, else 4). */
   parallel?: number;

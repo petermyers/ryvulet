@@ -3,6 +3,7 @@ import type { Stream } from 'strop';
 import { faulty, ratelimited, type FaultUow, type RateOptions } from '@ryvulet/core';
 import { SnsConnector, type PublishRequest, type SnsConnectorOptions } from './connector.ts';
 
+/** Options for {@link publishToSns}. */
 export interface PublishToSnsOptions extends SnsConnectorOptions, RateOptions {
   /** Concurrent requests (default: env `SNS_PARALLEL`, `PARALLEL`, else 8). */
   parallel?: number;

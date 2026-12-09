@@ -21,6 +21,7 @@ import type {
   UpdateResponse,
 } from './requests.ts';
 
+/** Options for {@link DynamoDBConnector}, and for the sinks, queries and flavors that use one. */
 export interface DynamoDBConnectorOptions extends ClientOptions {
   /** Default table (default: env `ENTITY_TABLE_NAME`, else `EVENT_TABLE_NAME`). */
   tableName?: string;

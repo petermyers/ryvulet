@@ -6,6 +6,7 @@ import {
 } from '@aws-sdk/client-kinesis';
 import { backoff, cachedClient, clientConfig, type ClientOptions } from '@ryvulet/core';
 
+/** Options for {@link KinesisConnector}. */
 export interface KinesisConnectorOptions extends ClientOptions {
   /** Default: env `STREAM_NAME`. */
   streamName?: string;
@@ -13,18 +14,21 @@ export interface KinesisConnectorOptions extends ClientOptions {
   retryConfig?: { maxRetries: number; retryWait: number };
 }
 
+/** Records to put. */
 export interface PutRecordsRequest {
   /** Default: the connector's stream. */
   StreamName?: string | undefined;
   Records: PutRecordsRequestEntry[];
 }
 
+/** What putting records returned. */
 export interface PutRecordsResponse {
   /** The results of the records that succeeded, over every attempt. */
   Records: PutRecordsResultEntry[];
   attempts: number;
 }
 
+/** A Kinesis client for one stream. */
 export class KinesisConnector {
   readonly streamName: string | undefined;
   readonly #client: KinesisClient;

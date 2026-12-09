@@ -12,6 +12,7 @@ import {
 } from '@ryvulet/core';
 import { EventBridgeConnector, type EventBridgeConnectorOptions, type PutEventsResponse } from './connector.ts';
 
+/** Options for {@link publishToEventBridge}. */
 export interface PublishToEventBridgeOptions extends EventBridgeConnectorOptions, RateOptions, CompressionOptions {
   /** Default: env `BUS_NAME`. */
   busName?: string;

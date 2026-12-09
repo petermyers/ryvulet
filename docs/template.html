@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ryvulet: typed AWS Lambda stream processing</title>
+  <meta name="description" content="Typed event stream processing for AWS Lambda on Node 26+: a TypeScript port of aws-lambda-stream, built on strop.">
+  <style>{{style}}</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#">ryvulet</a>
+    <span class="version">v{{version}}</span>
+    <nav class="links">
+      <a href="https://github.com/petermyers/tributary">GitHub</a>
+      <a href="https://www.npmjs.com/org/ryvulet">npm</a>
+    </nav>
+  </header>
+  <div class="layout">
+    <aside class="sidebar">
+      <details open>
+        <summary>Contents</summary>
+        <ul class="nav">
+          <li class="nav-section"><a href="#introduction">Introduction</a></li>
+          {{nav}}
+        </ul>
+      </details>
+      <script>
+        // The contents start collapsed on small screens; the sidebar is always expanded on wide ones.
+        if (matchMedia('(max-width: 800px)').matches) document.querySelector('.sidebar details').removeAttribute('open');
+      </script>
+    </aside>
+    <main>
+      <section id="introduction" class="intro">
+        {{intro}}
+      </section>
+      {{api}}
+    </main>
+  </div>
+</body>
+</html>

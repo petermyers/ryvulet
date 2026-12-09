@@ -16,6 +16,7 @@ export type AttributeValue =
   | { NS: string[] }
   | { BS: Array<Uint8Array | string> };
 
+/** A DynamoDB stream record, as Lambda delivers it. */
 export interface DynamoDBStreamRecord {
   eventID: string;
   eventName: 'INSERT' | 'MODIFY' | 'REMOVE';
@@ -31,6 +32,7 @@ export interface DynamoDBStreamRecord {
   };
   [key: string]: unknown;
 }
+/** The Lambda event for a DynamoDB stream. */
 export interface DynamoDBStreamEvent {
   Records: DynamoDBStreamRecord[];
 }

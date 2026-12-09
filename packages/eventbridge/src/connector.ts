@@ -6,23 +6,27 @@ import {
 } from '@aws-sdk/client-eventbridge';
 import { backoff, cachedClient, clientConfig, type ClientOptions } from '@ryvulet/core';
 
+/** Options for {@link EventBridgeConnector}. */
 export interface EventBridgeConnectorOptions extends ClientOptions {
   /** Retries for failed entries (default: env `BATCH_MAX_RETRIES` or 8, `BATCH_RETRY_WAIT` or 100 ms). */
   retryConfig?: { maxRetries: number; retryWait: number };
 }
 
+/** Events to put. */
 export interface PutEventsRequest {
   Entries: PutEventsRequestEntry[];
   /** A global endpoint (needs `@aws-sdk/signature-v4-crt` installed). */
   EndpointId?: string | undefined;
 }
 
+/** What putting events returned. */
 export interface PutEventsResponse {
   /** The results of the entries that succeeded, over every attempt. */
   Entries: PutEventsResultEntry[];
   attempts: number;
 }
 
+/** An EventBridge client. */
 export class EventBridgeConnector {
   readonly #client: EventBridgeClient;
   readonly #retry: { maxRetries: number; retryWait: number };

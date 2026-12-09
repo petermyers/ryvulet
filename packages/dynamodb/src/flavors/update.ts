@@ -28,6 +28,7 @@ type Fetched<M extends EventMap, ET, S> = Stepped<Queried<M, ET>, S> & {
   readonly batchGetResponse?: BatchGetResponse;
 };
 
+/** An {@link update} rule. */
 export interface UpdateRule<M extends EventMap, ET extends EventTypeMatcher<M>, S = never>
   extends BaseRule<M, ET>,
     Omit<DynamoDBSinkOptions, 'parallel'> {

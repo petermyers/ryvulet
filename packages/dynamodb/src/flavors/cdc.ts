@@ -28,6 +28,7 @@ type Fetched<M extends EventMap, ET> = Queried<M, ET> & {
   readonly batchGetResponse?: BatchGetResponse;
 };
 
+/** A {@link cdc} rule. */
 export interface CdcRule<M extends EventMap, ET extends EventTypeMatcher<M>> extends BaseRule<M, ET>, Omit<DynamoDBQueryOptions, 'parallel'> {
   /** Publishes the events, e.g. `publishToEventBridge()`. */
   publish: Publisher;

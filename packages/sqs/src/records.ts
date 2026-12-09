@@ -10,6 +10,7 @@ export interface SqsRecord {
   awsRegion?: string;
   [key: string]: unknown;
 }
+/** The Lambda event for an SQS queue. */
 export interface SqsEvent {
   Records: SqsRecord[];
 }

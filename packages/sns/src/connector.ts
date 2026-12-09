@@ -1,6 +1,7 @@
 import { PublishCommand, SNSClient, type PublishCommandOutput, type PublishInput } from '@aws-sdk/client-sns';
 import { cachedClient, clientConfig, type ClientOptions } from '@ryvulet/core';
 
+/** Options for {@link SnsConnector}. */
 export interface SnsConnectorOptions extends ClientOptions {
   /** Default: env `TOPIC_ARN`. */
   topicArn?: string;
@@ -9,6 +10,7 @@ export interface SnsConnectorOptions extends ClientOptions {
 /** An SNS publish request; `TopicArn` defaults to the connector's topic. */
 export type PublishRequest = PublishInput;
 
+/** An SNS client for one topic. */
 export class SnsConnector {
   readonly topicArn: string | undefined;
   readonly #client: SNSClient;

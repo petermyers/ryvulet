@@ -18,6 +18,7 @@ import {
 import type { UpdateRequest } from '../requests.ts';
 import { updateDynamoDB, type DynamoDBSinkOptions } from '../sinks.ts';
 
+/** A {@link materialize} rule. */
 export interface MaterializeRule<M extends EventMap, ET extends EventTypeMatcher<M>, S = never>
   extends BaseRule<M, ET>,
     CommonSteps<Uow<Matched<M, ET>>, S>,

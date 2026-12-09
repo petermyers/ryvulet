@@ -3,6 +3,7 @@ import { faultyStep, parallelOf, type EventEnvelope, type Publisher, type Rule, 
 import type { DynamoDBStreamRecord } from '../records.ts';
 import type { CollectedItem } from './collected.ts';
 
+/** Options for {@link expired}. */
 export interface ExpiredOptions {
   /** Default `expired`. */
   id?: string;

@@ -12,6 +12,7 @@ export interface ChangeEvent extends EventEnvelope {
   raw: { new?: Record<string, unknown>; old?: Record<string, unknown> };
 }
 
+/** Options for {@link fromDynamodb}. */
 export interface FromDynamodbOptions {
   /** Partition key attribute (default `pk`). */
   pkFn?: string;

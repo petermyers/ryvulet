@@ -18,6 +18,7 @@ import { insertedItem, normalize, type CollectedMeta, type CorrelationItem } fro
 
 type In<M extends EventMap, ET> = Uow<Matched<M, ET>> & { readonly meta: CollectedMeta };
 
+/** A {@link correlate} rule. */
 export interface CorrelateRule<M extends EventMap, ET extends EventTypeMatcher<M>>
   extends Omit<BaseRule<M, ET>, 'filters'>,
     Omit<DynamoDBSinkOptions, 'parallel'> {

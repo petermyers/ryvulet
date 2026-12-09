@@ -35,6 +35,7 @@ export interface EmitTemplate {
   triggers: Array<Pick<EventEnvelope, 'id' | 'type' | 'timestamp'>>;
 }
 
+/** An {@link evaluate} rule. */
 export interface EvaluateRule<M extends EventMap, ET extends EventTypeMatcher<M>>
   extends Omit<BaseRule<M, ET>, 'filters'>,
     Omit<DynamoDBQueryOptions, 'parallel'> {

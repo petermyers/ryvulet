@@ -2,6 +2,7 @@ import type { Stream } from 'strop';
 import { Fault } from './faults.ts';
 import type { FaultUow } from './uow.ts';
 
+/** Limits for {@link batchWithSize}. */
 export interface SizedBatchOptions {
   /** Most entries per request. */
   batchSize: number;

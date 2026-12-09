@@ -6,6 +6,7 @@ import {
 } from '@aws-sdk/client-sqs';
 import { backoff, cachedClient, clientConfig, type ClientOptions } from '@ryvulet/core';
 
+/** Options for {@link SqsConnector}. */
 export interface SqsConnectorOptions extends ClientOptions {
   /** Default: env `QUEUE_URL`. */
   queueUrl?: string;
@@ -13,18 +14,21 @@ export interface SqsConnectorOptions extends ClientOptions {
   retryConfig?: { maxRetries: number; retryWait: number };
 }
 
+/** Messages to send. */
 export interface SendMessageBatchRequest {
   /** Default: the connector's queue. */
   QueueUrl?: string | undefined;
   Entries: SendMessageBatchRequestEntry[];
 }
 
+/** What sending messages returned. */
 export interface SendMessageBatchResponse {
   /** The messages sent, over every attempt. */
   Successful: SendMessageBatchResultEntry[];
   attempts: number;
 }
 
+/** An SQS client for one queue. */
 export class SqsConnector {
   readonly queueUrl: string | undefined;
   readonly #client: SQSClient;

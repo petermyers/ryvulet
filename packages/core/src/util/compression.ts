@@ -3,6 +3,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 /** Marks a value that `compress` replaced with its gzipped JSON. */
 export const COMPRESSION_PREFIX = 'COMPRESSED';
 
+/** When {@link compress} compresses a value. */
 export interface CompressionOptions {
   /** Values whose JSON is larger than this many bytes are compressed (default 10 KiB). */
   compressionThreshold?: number;

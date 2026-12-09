@@ -20,6 +20,7 @@ import type { CollectedItem } from './collected.ts';
 type In<M extends EventMap, ET> = Uow<Matched<M, ET>>;
 type Keyed<M extends EventMap, ET> = In<M, ET> & { readonly key: string | undefined };
 
+/** A {@link collect} rule. */
 export interface CollectRule<M extends EventMap, ET extends EventTypeMatcher<M>> extends BaseRule<M, ET>, Omit<DynamoDBSinkOptions, 'parallel'> {
   /** The key to correlate events on (default: the event's partitionKey). */
   correlationKey?: (uow: In<M, ET>) => string | undefined;

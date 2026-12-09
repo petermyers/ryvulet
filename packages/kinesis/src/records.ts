@@ -16,6 +16,7 @@ export interface KinesisStreamRecord {
   };
   [key: string]: unknown;
 }
+/** The Lambda event for a Kinesis stream. */
 export interface KinesisStreamEvent {
   Records: KinesisStreamRecord[];
 }

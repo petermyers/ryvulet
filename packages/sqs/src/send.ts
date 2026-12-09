@@ -3,6 +3,7 @@ import type { Stream } from 'strop';
 import { batchWithSize, faulty, ratelimited, type RateOptions, type Uow } from '@ryvulet/core';
 import { SqsConnector, type SendMessageBatchResponse, type SqsConnectorOptions } from './connector.ts';
 
+/** Options for {@link sendToSqs}. */
 export interface SendToSqsOptions extends SqsConnectorOptions, RateOptions {
   /** Messages per request, at most 10 (default: env `SQS_BATCH_SIZE`, `BATCH_SIZE`, else 10). */
   batchSize?: number;

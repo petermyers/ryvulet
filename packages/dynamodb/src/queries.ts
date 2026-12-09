@@ -3,6 +3,7 @@ import { Fault, faulty, type EventEnvelope, type FaultUow } from '@ryvulet/core'
 import { DynamoDBConnector, type DynamoDBConnectorOptions } from './connector.ts';
 import type { BatchGetRequest, BatchGetResponse, Item, QueryRequest, QueryResponse, ScanRequest } from './requests.ts';
 
+/** Options for the query steps. */
 export interface DynamoDBQueryOptions extends DynamoDBConnectorOptions {
   /** Concurrent requests (default: env `QUERY_PARALLEL` / `GET_PARALLEL` / `SCAN_PARALLEL`, `PARALLEL`, else 4). */
   parallel?: number;

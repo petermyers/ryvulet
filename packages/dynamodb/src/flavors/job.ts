@@ -46,6 +46,7 @@ type Updated<M extends EventMap, ET, S> = Fetched<M, ET, S> & {
   readonly updateResponse?: UpdateResponse;
 };
 
+/** A {@link job} rule. */
 export interface JobRule<M extends EventMap, ET extends EventTypeMatcher<M>, S = never>
   extends Omit<BaseRule<M, ET>, 'filters'>,
     Omit<DynamoDBQueryOptions & DynamoDBSinkOptions, 'parallel'> {

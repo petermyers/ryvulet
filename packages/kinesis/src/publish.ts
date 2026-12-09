@@ -12,6 +12,7 @@ import {
 } from '@ryvulet/core';
 import { KinesisConnector, type KinesisConnectorOptions, type PutRecordsResponse } from './connector.ts';
 
+/** Options for {@link publishToKinesis}. */
 export interface PublishToKinesisOptions extends KinesisConnectorOptions, RateOptions, CompressionOptions {
   /** Records per request, at most 500 (default: env `PUBLISH_BATCH_SIZE`, `BATCH_SIZE`, else 25). */
   batchSize?: number;
