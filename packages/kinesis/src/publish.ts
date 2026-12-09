@@ -1,0 +1,77 @@
+import type { PutRecordsRequestEntry } from '@aws-sdk/client-kinesis';
+import type { Stream } from 'strop';
+import {
+  adornStandardTags,
+  batchWithSize,
+  faulty,
+  ratelimited,
+  serializeEvent,
+  type CompressionOptions,
+  type PublishUow,
+  type RateOptions,
+} from '@ryvulet/core';
+import { KinesisConnector, type KinesisConnectorOptions, type PutRecordsResponse } from './connector.ts';
+
+export interface PublishToKinesisOptions extends KinesisConnectorOptions, RateOptions, CompressionOptions {
+  /** Records per request, at most 500 (default: env `PUBLISH_BATCH_SIZE`, `BATCH_SIZE`, else 25). */
+  batchSize?: number;
+  /** Largest request in bytes, at most 5 MiB (default: env `PUBLISH_MAX_REQ_SIZE`, else 5 MiB). */
+  maxRequestSize?: number;
+  /** Largest record in bytes (default 1 MiB, the Kinesis limit). */
+  maxRecordSize?: number;
+  /** Concurrent requests (default: env `PUBLISH_PARALLEL`, `PARALLEL`, else 8). */
+  parallel?: number;
+}
+
+/** What `publishToKinesis` adds to each uow. */
+export interface KinesisPublished {
+  readonly publishRequestEntry?: PutRecordsRequestEntry | undefined;
+  readonly publishResponse?: PutRecordsResponse | undefined;
+}
+
+/**
+ * Publish each uow's `event` (with the standard tags added) to a Kinesis stream, keyed by
+ * its `partitionKey` (else its `id`), in batches by count and size. Uows without an event
+ * pass through. A failed request is a fault for its batch; an event too large to publish is
+ * a fault for its uow.
+ */
+export function publishToKinesis(
+  options: PublishToKinesisOptions = {},
+): <U extends PublishUow>(uows: Stream<U>) => Stream<U & KinesisPublished> {
+  const env = process.env;
+  const batchSize = Math.min(options.batchSize ?? (Number(env['PUBLISH_BATCH_SIZE']) || Number(env['BATCH_SIZE']) || 25), 500);
+  const maxRequestSize = options.maxRequestSize ?? (Number(env['PUBLISH_MAX_REQ_SIZE']) || 5 * 1024 * 1024);
+  const maxRecordSize = options.maxRecordSize ?? 1024 * 1024;
+  const parallel = options.parallel ?? (Number(env['PUBLISH_PARALLEL']) || Number(env['PARALLEL']) || 8);
+  const connector = new KinesisConnector(options);
+
+  const toEntry = <U extends PublishUow>(uow: U): U & KinesisPublished => {
+    if (!uow.event || Object.keys(uow.event).length === 0) return uow;
+    const event = adornStandardTags(uow.event, uow.pipeline);
+    return {
+      ...uow,
+      event,
+      publishRequestEntry: { Data: Buffer.from(serializeEvent(event, options)), PartitionKey: event.partitionKey ?? event.id },
+    };
+  };
+  // The size Kinesis counts: the data and the partition key.
+  const sizeOf = (entry: PutRecordsRequestEntry): number =>
+    (entry.Data?.byteLength ?? 0) + Buffer.byteLength(entry.PartitionKey ?? '');
+
+  return <U extends PublishUow>(uows: Stream<U>) =>
+    batchWithSize(
+      ratelimited(uows, options).map(toEntry),
+      (uow) => (uow.publishRequestEntry ? sizeOf(uow.publishRequestEntry) : undefined),
+      { batchSize, maxRequestSize, maxEntrySize: maxRecordSize },
+    )
+      .map((batch) =>
+        faulty({ batch }, async (): Promise<Array<U & KinesisPublished>> => {
+          const Records = batch.flatMap((uow) => (uow.publishRequestEntry ? [uow.publishRequestEntry] : []));
+          if (Records.length === 0) return batch;
+          const publishResponse = await connector.putRecords({ Records });
+          return batch.map((uow) => ({ ...uow, publishResponse }));
+        }),
+      )
+      .parallel(parallel)
+      .flatMap((batch) => batch);
+}

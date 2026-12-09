@@ -1,13 +1,11 @@
 import type { PutEventsRequestEntry } from '@aws-sdk/client-eventbridge';
 import type { Stream } from 'strop';
 import {
-  FAULT_COMPRESSION_IGNORE,
-  FAULT_EVENT_TYPE,
   adornStandardTags,
   batchWithSize,
-  compress,
   faulty,
   ratelimited,
+  serializeEvent,
   type CompressionOptions,
   type PublishUow,
   type RateOptions,
@@ -52,8 +50,6 @@ export function publishToEventBridge(
     options.maxRequestSize ?? (Number(env['PUBLISH_MAX_REQ_SIZE']) || Number(env['MAX_REQ_SIZE']) || 256 * 1024);
   const parallel = options.parallel ?? (Number(env['PUBLISH_PARALLEL']) || Number(env['PARALLEL']) || 8);
   const connector = new EventBridgeConnector(options);
-  const compression = (type: string): CompressionOptions =>
-    type === FAULT_EVENT_TYPE ? { ...options, compressionIgnore: FAULT_COMPRESSION_IGNORE } : options;
 
   const toEntry = <U extends PublishUow>(uow: U): U & EventBridgePublished => {
     if (!uow.event || Object.keys(uow.event).length === 0) return uow;
@@ -65,7 +61,7 @@ export function publishToEventBridge(
         EventBusName: busName,
         Source: source,
         DetailType: event.type,
-        Detail: JSON.stringify(event, compress(compression(event.type))),
+        Detail: serializeEvent(event, options),
       },
     };
   };

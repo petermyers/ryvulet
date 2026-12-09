@@ -7,6 +7,8 @@ export interface SizedBatchOptions {
   batchSize: number;
   /** Largest request in bytes. */
   maxRequestSize: number;
+  /** Largest single entry in bytes (default: `maxRequestSize`). */
+  maxEntrySize?: number;
 }
 
 /**
@@ -20,6 +22,7 @@ export function batchWithSize<U extends FaultUow>(
   entrySize: (uow: U) => number | undefined,
   options: SizedBatchOptions,
 ): Stream<U[]> {
+  const maxEntrySize = Math.min(options.maxEntrySize ?? options.maxRequestSize, options.maxRequestSize);
   let batch: U[] = [];
   let total = 0;
   return uows.consume<U[]>({
@@ -27,8 +30,8 @@ export function batchWithSize<U extends FaultUow>(
       const size = entrySize(uow);
       if (size === undefined) {
         ctl.push([uow]);
-      } else if (size > options.maxRequestSize) {
-        ctl.error(new Fault(new Error(`Request size: ${size}, exceeded max: ${options.maxRequestSize}`), uow));
+      } else if (size > maxEntrySize) {
+        ctl.error(new Fault(new Error(`Request size: ${size}, exceeded max: ${maxEntrySize}`), uow));
       } else {
         if (batch.length >= options.batchSize || total + size > options.maxRequestSize) {
           ctl.push(batch);

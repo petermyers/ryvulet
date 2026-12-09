@@ -11,6 +11,7 @@ export {
   Fault,
   faulty,
   limitFaultSize,
+  serializeEvent,
   toFaultEvent,
   type FaultEvent,
 } from './faults.ts';

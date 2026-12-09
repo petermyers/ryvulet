@@ -41,3 +41,17 @@ describe('standard tags', () => {
     expect(envTags(undefined)).toMatchObject({ region: 'us-west-2', pipeline: 'undefined', account: 'undefined' });
   });
 });
+
+describe('batchWithSize: maxEntrySize', () => {
+  it('faults entries over the entry limit, and batches the rest by request size', async () => {
+    const out = await batchWithSize(
+      strop([{ record: 1, size: 4 }, { record: 2, size: 6 }, { record: 3, size: 4 }, { record: 4, size: 4 }]),
+      (u) => u.size,
+      { batchSize: 10, maxRequestSize: 10, maxEntrySize: 5 },
+    )
+      .map((b): number[] | string => b.map((u) => u.record))
+      .errors(() => 'fault')
+      .toArray();
+    expect(out).toEqual(['fault', [1, 3], [4]]);
+  });
+});

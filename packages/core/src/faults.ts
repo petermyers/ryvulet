@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { EventEnvelope } from './events.ts';
 import type { FaultUow, Uow } from './uow.ts';
-import { compress } from './util/compression.ts';
+import { compress, type CompressionOptions } from './util/compression.ts';
 import { trimAndRedact } from './util/redact.ts';
 
 /** The type of fault events. */
@@ -75,4 +75,15 @@ export function limitFaultSize(
   if (Buffer.byteLength(json) <= options.maxRequestSize) return fault;
   const { batch, record } = fault.uow as { batch?: Array<{ record?: unknown }>; record?: unknown };
   return { ...fault, uow: batch ? { batch: batch.map((u) => ({ record: u.record })) } : { record } };
+}
+
+/**
+ * An event as JSON for publishing: large values compressed (in a fault event, not the
+ * fields needed to resubmit it).
+ */
+export function serializeEvent(event: EventEnvelope, options: CompressionOptions = {}): string {
+  return JSON.stringify(
+    event,
+    compress(event.type === FAULT_EVENT_TYPE ? { ...options, compressionIgnore: FAULT_COMPRESSION_IGNORE } : options),
+  );
 }
