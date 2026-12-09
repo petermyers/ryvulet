@@ -1,7 +1,7 @@
 import { strop, type Stream } from 'strop';
 import type { SqsEvent, SqsRecord } from './records.ts';
 import type { EventEnvelope } from '@ryvulet/core';
-import type { SourceUow } from '@ryvulet/core';
+import type { SourceRecord, SourceUow } from '@ryvulet/core';
 import { compress } from '@ryvulet/core';
 import { decode, outSkip, parseEvent, redeemClaimChecks, type SourceOptions } from '@ryvulet/core';
 
@@ -11,6 +11,14 @@ export function fromSqsEvent(event: SqsEvent, options: SourceOptions = {}): Stre
     .map((record) => decode(record, () => ({ id: record.messageId, ...parseEvent(record.body) })))
     .filter(outSkip);
   return redeemClaimChecks(uows, options.claimCheck);
+}
+
+/**
+ * A record-only uow per SQS message, for a hand-written `pipeline` (messages that aren't
+ * events: commands, work items, notifications from other systems).
+ */
+export function fromSqs(event: SqsEvent): Stream<SourceRecord<SqsRecord>> {
+  return strop(event.Records).map((record) => ({ record }));
 }
 
 /** Test helper: an SQS Lambda event with one message per body. */

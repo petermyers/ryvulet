@@ -49,6 +49,60 @@ and `EVENT_TABLE_NAME`, `BUS_NAME`, `BUS_SRC`, `STREAM_NAME`, `QUEUE_URL`, `TOPI
 code wins. Resource names are read at each request, so tests can set them in `beforeEach`,
 after the rules were built at import.
 
+## Custom pipelines
+
+When no flavor fits, write the pipeline yourself with `pipeline`. It's a rule like any
+other: it runs alongside the flavors, gets its own copy of the uows, and a thrown error
+(or one from a `faulty` step) faults just that uow.
+
+Over typed events, the pipeline gets only the rule's events, narrowed like a flavor's:
+
+```ts
+import { assemble, pipeline } from '@ryvulet/core';
+import { fromSqsEvent, toSqsEventRecords } from '@ryvulet/sqs';
+
+type Events = { 'thing-submitted': { thing: { id: string } }; 'thing-deleted': { reason: string } };
+const custom = pipeline<Events>();
+
+const ids: string[] = [];
+const rule = custom({
+  id: 'audit',
+  eventType: 'thing-submitted',
+  pipeline: (uows) => uows.tap((uow) => void ids.push(uow.event.thing.id)),
+});
+
+const events = toSqsEventRecords([
+  { id: '1', type: 'thing-submitted', timestamp: 1, thing: { id: 'a' } },
+  { id: '2', type: 'thing-deleted', timestamp: 2, reason: 'no longer needed' },
+]);
+await assemble(fromSqsEvent(events), [rule]).done();
+ids; // => ['a']
+```
+
+Record-only sources (`fromSqs`, `fromSns`, `fromS3`, `fromSqsSnsS3`) give uows with just
+the Lambda record, for messages that aren't events: commands, work items, notifications
+from other systems. Their pipelines are typed by the record:
+
+```ts
+import { assemble, faulty, pipeline } from '@ryvulet/core';
+import { fromSqs, toSqsRecords, type SqsRecord } from '@ryvulet/sqs';
+
+const sizes: number[] = [];
+const rule = pipeline<SqsRecord>({
+  id: 'work',
+  pipeline: (uows) =>
+    uows
+      .map((uow) => faulty(uow, (u) => (sizes.push(u.record.body.length), u)))
+      .parallel(4),
+});
+await assemble(fromSqs(toSqsRecords([{ body: 'one' }, { body: 'three' }])), [rule]).done();
+sizes; // => [3, 5]
+```
+
+Given straight to `handler`, a record pipeline takes its record type from the source, so
+`pipeline<SqsRecord>` can be just `pipeline`:
+`handler(fromSqs, [pipeline({ id, pipeline: (uows) => ... })])`.
+
 ## Claim-check for large events
 
 EventBridge takes events up to 256 KiB, Kinesis records up to 1 MiB. Give a publisher a claim

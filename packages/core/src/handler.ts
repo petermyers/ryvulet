@@ -2,10 +2,10 @@ import type { Stream } from 'strop';
 import { assemble } from './assemble.ts';
 import type { Options } from './options.ts';
 import type { Rule } from './rules.ts';
-import type { SourceUow } from './uow.ts';
+import type { RuleUow, SourceRecord } from './uow.ts';
 
-/** Turns a Lambda event into a stream of uows (`fromSqs`, `fromKinesis`, ...). */
-export type Source<E> = (event: E) => Stream<SourceUow>;
+/** Turns a Lambda event into a stream of uows (`fromSqsEvent`, `fromKinesis`, `fromSqs`, ...). */
+export type Source<E, S extends SourceRecord = SourceRecord> = (event: E) => Stream<S>;
 
 /**
  * A Lambda handler that runs `rules` over the records of each invocation's event.
@@ -16,9 +16,9 @@ export type Source<E> = (event: E) => Stream<SourceUow>;
  * export const handle = handler(fromSqs, rules, { publish: publishToEventBridge() });
  * ```
  */
-export function handler<E>(
-  source: Source<E>,
-  rules: readonly Rule[],
+export function handler<E, S extends SourceRecord>(
+  source: Source<E, S>,
+  rules: readonly Rule<RuleUow<S>>[],
   options: Options = {},
 ): (event: E, context?: unknown) => Promise<'Success'> {
   return async (event) => {

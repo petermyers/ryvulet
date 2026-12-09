@@ -25,6 +25,7 @@ export {
   type FaultEvent,
 } from './faults.ts';
 export { outLatched, outSourceIsSelf } from './filters.ts';
+export { pipeline, type EventPipelineRule, type RecordPipelineRule } from './flavors/pipeline.ts';
 export { sendMessages, type MessageOf, type Sender, type SendMessagesRule } from './flavors/sendMessages.ts';
 export { handler, type Source } from './handler.ts';
 export { resolveOptions, type Options, type PublishUow, type Publisher } from './options.ts';
@@ -43,6 +44,6 @@ export {
   type Stepped,
 } from './steps.ts';
 export { adornStandardTags, envTags } from './tags.ts';
-export type { BatchUow, FaultUow, SourceUow, Uow } from './uow.ts';
+export type { BatchUow, FaultUow, RecordUow, RuleUow, SourceRecord, SourceUow, Uow } from './uow.ts';
 export { COMPRESSION_PREFIX, compress, decompress, type CompressionOptions } from './util/compression.ts';
 export { trimAndRedact } from './util/redact.ts';

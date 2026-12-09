@@ -16,6 +16,26 @@ export interface SourceUow<E extends EventEnvelope = EventEnvelope, R = unknown>
   readonly event: E;
 }
 
+/**
+ * A uow from a record-only source (`fromSqs`, `fromSns`, `fromS3`): just the record, for a
+ * hand-written {@link pipeline} to make sense of.
+ */
+export interface SourceRecord<R = unknown> {
+  readonly record: R;
+}
+
+/** A record-only uow in a pipeline. */
+export interface RecordUow<R = unknown> extends SourceRecord<R> {
+  /** The id of the pipeline (rule) processing this uow. */
+  readonly pipeline: string;
+}
+
+/**
+ * The uows a source's rules get: typed events for event sources, records for record-only
+ * sources.
+ */
+export type RuleUow<S> = S extends { readonly event: EventEnvelope } ? Uow<EventEnvelope> : S & { readonly pipeline: string };
+
 /** Several uows sent in one request (a batch write, a batched publish). */
 export interface BatchUow<U extends object = Uow> {
   readonly batch: readonly U[];

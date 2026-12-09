@@ -1,8 +1,9 @@
 import { strop, type Stream } from 'strop';
 import { Fault, limitFaultSize, toFaultEvent, type FaultEvent } from './faults.ts';
+import type { EventEnvelope } from './events.ts';
 import { resolveOptions, type Options } from './options.ts';
 import type { Rule } from './rules.ts';
-import type { SourceUow, Uow } from './uow.ts';
+import type { RuleUow, SourceRecord } from './uow.ts';
 
 /**
  * Run every rule over the uows from `head`, and return the combined output.
@@ -15,7 +16,7 @@ import type { SourceUow, Uow } from './uow.ts';
  * - `options.enabledPipelines` / `disabledPipelines` (or the env vars) choose the rules.
  * - Events no rule handles are dropped before fan-out.
  */
-export function assemble(head: Stream<SourceUow>, rules: readonly Rule[], options: Options = {}): Stream<Uow> {
+export function assemble<S extends SourceRecord>(head: Stream<S>, rules: readonly Rule<RuleUow<S>>[], options: Options = {}): Stream<RuleUow<S>> {
   const opt = resolveOptions(options);
   const active = rules.filter(
     (rule) =>
@@ -24,7 +25,7 @@ export function assemble(head: Stream<SourceUow>, rules: readonly Rule[], option
   );
   if (active.length === 0) {
     head.destroy();
-    return strop<Uow>([]);
+    return strop<RuleUow<S>>([]);
   }
 
   const faults: FaultEvent[] = [];
@@ -37,18 +38,18 @@ export function assemble(head: Stream<SourceUow>, rules: readonly Rule[], option
 
   const source = head
     .catch(Fault, collect) // faults while decoding the input
-    .filter((uow) => active.some((rule) => rule.handles(uow.event.type))); // events no rule wants
+    .filter((uow) => !isEventUow(uow) || active.some((rule) => rule.handles(uow.event.type))); // events no rule wants
   const lines = active.map((rule) =>
     source
       .fork()
-      .map((uow): Uow => ({ ...uow, pipeline: rule.id }))
+      .map((uow) => ({ ...uow, pipeline: rule.id }) as RuleUow<S>)
       .through(rule.pipeline),
   );
 
   const results = strop(lines).merge().catch(Fault, collect);
   // Publish the faults last, once every pipeline has finished.
   return results.concat(
-    strop<Uow>((ctl) => {
+    strop<RuleUow<S>>((ctl) => {
       if (faults.length === 0) return ctl.end();
       if (!opt.publish) {
         return ctl.error(new Error(`${faults.length} fault(s) but no publish option to publish them with`));
@@ -61,7 +62,11 @@ export function assemble(head: Stream<SourceUow>, rules: readonly Rule[], option
           throw fault.cause ?? fault;
         })
         .filter((): boolean => false); // the published faults are not part of the output
-      ctl.next(published as unknown as Stream<Uow>);
+      ctl.next(published as unknown as Stream<RuleUow<S>>);
     }),
   );
+}
+
+function isEventUow(uow: SourceRecord): uow is SourceRecord & { readonly event: EventEnvelope } {
+  return typeof (uow as { event?: { type?: unknown } }).event?.type === 'string';
 }

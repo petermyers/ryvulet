@@ -1,6 +1,6 @@
 # @ryvulet/sns
 
-SNS for ryvulet: publisher.
+SNS for ryvulet: record source and publisher.
 
 ```sh
 npm install @ryvulet/sns @aws-sdk/client-sns

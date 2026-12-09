@@ -1,7 +1,7 @@
 {
   "name": "@ryvulet/sns",
   "version": "0.0.0",
-  "description": "SNS for ryvulet: publisher.",
+  "description": "SNS for ryvulet: record source and publisher.",
   "license": "MIT",
   "author": "Peter Myers",
   "type": "module",

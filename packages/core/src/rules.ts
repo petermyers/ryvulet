@@ -15,15 +15,16 @@ export interface BaseRule<M extends EventMap, ET extends EventTypeMatcher<M>> {
 }
 
 /**
- * A rule, ready to run: built by a flavor (`materialize({...})`). `assemble` gives it
- * every uow; the pipeline itself filters on event type.
+ * A rule, ready to run: built by a flavor (`materialize({...})`) or {@link pipeline}.
+ * `assemble` gives it every uow; the pipeline itself filters on event type. `U` is the uow
+ * type: event uows by default, or {@link RecordUow}s for record-only sources.
  */
-export interface Rule {
+export interface Rule<U = Uow<EventEnvelope>> {
   readonly id: string;
   readonly flavor: string;
-  /** For prefiltering: does any rule want this event type? */
+  /** For prefiltering: does this rule want events of this type? (Record rules: always.) */
   handles(type: string): boolean;
-  readonly pipeline: (uows: Stream<Uow<EventEnvelope>>) => Stream<Uow<EventEnvelope>>;
+  readonly pipeline: (uows: Stream<U>) => Stream<U>;
 }
 
 /**

@@ -8,7 +8,9 @@ import {
   claimCheckKey,
   copyS3Object,
   deleteObjectFromS3,
+  fromS3,
   fromS3Event,
+  fromSqsSnsS3,
   getObjectFromS3,
   getObjectFromS3AsByteArray,
   getObjectFromS3AsStream,
@@ -239,5 +241,23 @@ describe('edge cases', () => {
     s3mock.on(PutObjectCommand).resolves({});
     const pointer = await s3ClaimCheck({ bucketName: 'lake' }).store({ id: 'e1', type: 't', timestamp: 1 });
     expect(pointer).toEqual({ id: 'e1', type: 't', timestamp: 1, s3: { bucket: 'lake', key: expect.any(String) } });
+  });
+});
+
+describe('record-only S3 sources', () => {
+  it('fromS3: a uow per notification record', async () => {
+    const out = await fromS3(toS3Records([{ bucket: 'b', key: 'k1' }, { bucket: 'b', key: 'k2' }])).toArray();
+    expect(out.map((u) => u.record.s3.object.key)).toEqual(['k1', 'k2']);
+  });
+
+  it('fromSqsSnsS3: a uow per object, with each layer, faulting unparseable messages', async () => {
+    const errors: Fault[] = [];
+    const out = await fromSqsSnsS3({
+      Records: [...toSqsSnsS3Records([{ bucket: 'b', key: 'k1' }]).Records, { body: JSON.stringify({ Message: '{}' }) }, { body: '{' }],
+    })
+      .errors((e) => void errors.push(e as Fault))
+      .toArray();
+    expect(out.map((u) => [u.record.s3.s3.object.key, typeof u.record.sns.Message, typeof u.record.sqs.body])).toEqual([['k1', 'string', 'string']]);
+    expect(errors.map((e) => e.uow)).toEqual([{ record: { body: '{' } }]);
   });
 });

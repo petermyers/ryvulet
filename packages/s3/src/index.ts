@@ -22,4 +22,4 @@ export {
 } from './queries.ts';
 export type * from './records.ts';
 export { copyS3Object, deleteObjectFromS3, putObjectToS3, s3Parallel, type S3StepOptions } from './sinks.ts';
-export { fromS3Event, toS3Records, toSqsSnsS3Records, type FromS3EventOptions } from './source.ts';
+export { fromS3, fromS3Event, fromSqsSnsS3, toS3Records, toSqsSnsS3Records, type FromS3EventOptions } from './source.ts';

@@ -6,4 +6,4 @@ export {
 } from './connector.ts';
 export type * from './records.ts';
 export { sendToSqs, type SendToSqsOptions, type SqsMessageUow } from './send.ts';
-export { fromSqsEvent, toSqsEventRecords, toSqsRecords } from './source.ts';
+export { fromSqs, fromSqsEvent, toSqsEventRecords, toSqsRecords } from './source.ts';

@@ -1,7 +1,7 @@
 import { strop, type Stream } from 'strop';
-import { Fault, faultyStep, outSkip, parseEvent, type EventEnvelope, type SourceUow } from '@ryvulet/core';
+import { Fault, faultyStep, outSkip, parseEvent, type EventEnvelope, type SourceRecord, type SourceUow } from '@ryvulet/core';
 import { S3Connector, type S3ConnectorOptions } from './connector.ts';
-import type { S3EventRecord, SqsSnsS3Event, SqsSnsS3Record } from './records.ts';
+import type { S3Event, S3EventRecord, SqsSnsS3Event, SqsSnsS3Record } from './records.ts';
 import { s3Parallel } from './sinks.ts';
 
 /** Options for {@link fromS3Event}. */
@@ -21,17 +21,8 @@ export function fromS3Event(event: SqsSnsS3Event, options: FromS3EventOptions = 
     ...options,
     additionalClientOpts: { followRegionRedirects: true, ...options.additionalClientOpts },
   });
-  const records = strop(event.Records).flatMap((sqs): SqsSnsS3Record[] => {
-    try {
-      const sns = JSON.parse(sqs.body) as SqsSnsS3Record['sns'];
-      const notification = JSON.parse(sns.Message) as { Records?: S3EventRecord[] };
-      return (notification.Records ?? []).map((s3) => ({ sqs, sns, s3 }));
-    } catch (error) {
-      throw new Fault(error, { record: sqs });
-    }
-  });
   return faultyStep(
-    records.map((record) => ({ record })),
+    fromSqsSnsS3(event),
     s3Parallel(options),
     async ({ record }) => {
       const Key = decodeKey(record.s3.s3.object.key);
@@ -39,6 +30,27 @@ export function fromS3Event(event: SqsSnsS3Event, options: FromS3EventOptions = 
       return { record, event: { id: Key, ...parseEvent(Body) } };
     },
   ).filter(outSkip);
+}
+
+/** A record-only uow per S3 event notification record (S3 → Lambda), for a hand-written `pipeline`. */
+export function fromS3(event: S3Event): Stream<SourceRecord<S3EventRecord>> {
+  return strop(event.Records).map((record) => ({ record }));
+}
+
+/**
+ * A record-only uow per S3 object in notifications delivered S3 → SNS → SQS → Lambda, its
+ * record holding each layer. A message that can't be parsed is a fault.
+ */
+export function fromSqsSnsS3(event: SqsSnsS3Event): Stream<SourceRecord<SqsSnsS3Record>> {
+  return strop(event.Records).flatMap((sqs): Array<SourceRecord<SqsSnsS3Record>> => {
+    try {
+      const sns = JSON.parse(sqs.body) as SqsSnsS3Record['sns'];
+      const notification = JSON.parse(sns.Message) as Partial<S3Event>;
+      return (notification.Records ?? []).map((s3) => ({ record: { sqs, sns, s3 } }));
+    } catch (error) {
+      throw new Fault(error, { record: sqs });
+    }
+  });
 }
 
 /** S3 notifications URL-encode object keys (spaces as `+`). */
