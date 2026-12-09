@@ -104,10 +104,7 @@ export function updateDynamoDB(
 export function putDynamoDB(
   options: DynamoDBSinkOptions = {},
 ): <U extends { readonly putRequest?: PutRequest | undefined } & FaultUow>(uows: Stream<U>) => Stream<U & { putResponse?: unknown }> {
-  const connector = new DynamoDBConnector({
-    ...options,
-    tableName: options.tableName ?? process.env['EVENT_TABLE_NAME'] ?? process.env['ENTITY_TABLE_NAME'],
-  });
+  const connector = new DynamoDBConnector(options, ['EVENT_TABLE_NAME', 'ENTITY_TABLE_NAME']);
   const parallel = options.parallel ?? (Number(process.env['UPDATE_PARALLEL']) || Number(process.env['PARALLEL']) || 4);
   return (uows) =>
     ratelimited(uows, options)

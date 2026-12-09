@@ -30,18 +30,23 @@ export interface PutRecordsResponse {
 
 /** A Kinesis client for one stream. */
 export class KinesisConnector {
-  readonly streamName: string | undefined;
+  readonly #streamName: string | undefined;
   readonly #client: KinesisClient;
   readonly #retry: { maxRetries: number; retryWait: number };
 
   constructor(options: KinesisConnectorOptions = {}) {
-    this.streamName = options.streamName ?? process.env['STREAM_NAME'];
+    this.#streamName = options.streamName;
     const config = clientConfig('kinesis', options);
     this.#client = cachedClient('kinesis', config, () => new KinesisClient(config));
     this.#retry = options.retryConfig ?? {
       maxRetries: Number(process.env['BATCH_MAX_RETRIES']) || 8,
       retryWait: Number(process.env['BATCH_RETRY_WAIT']) || 100,
     };
+  }
+
+  /** The default stream (default: env `STREAM_NAME`, read at each request). */
+  get streamName(): string | undefined {
+    return this.#streamName ?? process.env['STREAM_NAME'];
   }
 
   /** Put records, retrying the ones that failed with backoff. */

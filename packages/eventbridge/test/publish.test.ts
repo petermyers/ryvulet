@@ -32,6 +32,15 @@ describe('publishToEventBridge', () => {
     expect(out[0]?.publishResponse).toEqual({ Entries: [{ EventId: 'e' }], attempts: 1 });
   });
 
+  it('reads the bus name and source from the environment at each request', async () => {
+    eb.on(PutEventsCommand).resolves({ FailedEntryCount: 0, Entries: [] });
+    const publish = publishToEventBridge(); // created before the env is set, as at module load
+    vi.stubEnv('BUS_NAME', 'late-bus');
+    vi.stubEnv('BUS_SRC', 'svc');
+    await strop([{ emit: event('1') }]).through(publish).toArray();
+    expect(eb.commandCalls(PutEventsCommand)[0]?.args[0].input.Entries?.[0]).toMatchObject({ EventBusName: 'late-bus', Source: 'svc' });
+  });
+
   it('passes on uows without an event, and uses the endpoint id', async () => {
     eb.on(PutEventsCommand).resolves({ FailedEntryCount: 0, Entries: [] });
     const out = await strop([{ emit: undefined }, { emit: event('1') }])

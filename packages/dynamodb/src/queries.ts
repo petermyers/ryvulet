@@ -13,11 +13,8 @@ function parallelOf(options: DynamoDBQueryOptions, name: string): number {
   return options.parallel ?? (Number(process.env[name]) || Number(process.env['PARALLEL']) || 4);
 }
 
-function connectorFor(options: DynamoDBQueryOptions): DynamoDBConnector {
-  return new DynamoDBConnector({
-    ...options,
-    tableName: options.tableName ?? process.env['EVENT_TABLE_NAME'] ?? process.env['ENTITY_TABLE_NAME'],
-  });
+function connectorFor(options: DynamoDBQueryOptions, tableEnv = ['EVENT_TABLE_NAME', 'ENTITY_TABLE_NAME']): DynamoDBConnector {
+  return new DynamoDBConnector(options, tableEnv);
 }
 
 /**
@@ -108,7 +105,7 @@ export function scanSplitDynamoDB(
 ): <U extends { readonly scanRequest?: ScanRequest | undefined } & FaultUow>(
   uows: Stream<U>,
 ) => Stream<U & { scanResponse?: SplitResponse }> {
-  const connector = connectorFor({ ...options, tableName: options.tableName ?? process.env['TABLE_NAME'] });
+  const connector = connectorFor(options, ['EVENT_TABLE_NAME', 'ENTITY_TABLE_NAME', 'TABLE_NAME']);
   const parallel = parallelOf(options, 'SCAN_PARALLEL');
   return <U extends { readonly scanRequest?: ScanRequest | undefined } & FaultUow>(uows: Stream<U>) =>
     uows
@@ -134,7 +131,7 @@ export function querySplitDynamoDB(
 ): <U extends { readonly querySplitRequest?: QueryRequest | undefined } & FaultUow>(
   uows: Stream<U>,
 ) => Stream<U & { querySplitResponse?: SplitResponse }> {
-  const connector = connectorFor({ ...options, tableName: options.tableName ?? process.env['TABLE_NAME'] });
+  const connector = connectorFor(options, ['EVENT_TABLE_NAME', 'ENTITY_TABLE_NAME', 'TABLE_NAME']);
   const parallel = parallelOf(options, 'SCAN_PARALLEL');
   return <U extends { readonly querySplitRequest?: QueryRequest | undefined } & FaultUow>(uows: Stream<U>) =>
     uows

@@ -9,7 +9,8 @@
     "packages/eventbridge",
     "packages/kinesis",
     "packages/sns",
-    "packages/sqs"
+    "packages/sqs",
+    "examples/bff-service"
   ],
   "engines": {
     "node": ">=26"

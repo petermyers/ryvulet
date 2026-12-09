@@ -36,13 +36,17 @@ export interface DynamoDBConnectorOptions extends ClientOptions {
 
 /** A DynamoDB document client with a default table. */
 export class DynamoDBConnector {
-  readonly tableName: string | undefined;
   readonly #options: DynamoDBConnectorOptions;
+  readonly #tableEnv: readonly string[];
   readonly #client: DynamoDBDocumentClient;
 
-  constructor(options: DynamoDBConnectorOptions = {}) {
+  /**
+   * `tableEnv`: the environment variables to take the default table from, in order, when
+   * `options.tableName` is not given. They are read at each request.
+   */
+  constructor(options: DynamoDBConnectorOptions = {}, tableEnv: readonly string[] = ['ENTITY_TABLE_NAME', 'EVENT_TABLE_NAME']) {
     this.#options = options;
-    this.tableName = options.tableName ?? process.env['ENTITY_TABLE_NAME'] ?? process.env['EVENT_TABLE_NAME'];
+    this.#tableEnv = tableEnv;
     const config = clientConfig('dynamodb', options);
     const marshallOptions = {
       removeUndefinedValues: options.removeUndefinedValues ?? true,
@@ -51,6 +55,11 @@ export class DynamoDBConnector {
     this.#client = cachedClient('dynamodb', { ...config, marshallOptions }, () =>
       DynamoDBDocumentClient.from(new DynamoDBClient(config), { marshallOptions }),
     );
+  }
+
+  /** The default table. */
+  get tableName(): string | undefined {
+    return this.#options.tableName ?? this.#tableEnv.map((name) => process.env[name]).find((v) => v !== undefined);
   }
 
   /** Update an item. Resolves `{}` if the condition failed (stale), unless `throwConditionFailure`. */

@@ -12,13 +12,18 @@ export type PublishRequest = PublishInput;
 
 /** An SNS client for one topic. */
 export class SnsConnector {
-  readonly topicArn: string | undefined;
+  readonly #topicArn: string | undefined;
   readonly #client: SNSClient;
 
   constructor(options: SnsConnectorOptions = {}) {
-    this.topicArn = options.topicArn ?? process.env['TOPIC_ARN'];
+    this.#topicArn = options.topicArn;
     const config = clientConfig('sns', options);
     this.#client = cachedClient('sns', config, () => new SNSClient(config));
+  }
+
+  /** The default topic (default: env `TOPIC_ARN`, read at each request). */
+  get topicArn(): string | undefined {
+    return this.#topicArn ?? process.env['TOPIC_ARN'];
   }
 
   publish(request: PublishRequest): Promise<PublishCommandOutput> {

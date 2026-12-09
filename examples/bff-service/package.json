@@ -1,0 +1,12 @@
+{
+  "name": "@ryvulet-examples/bff-service",
+  "private": true,
+  "description": "A backend-for-frontend service: the aws-lambda-stream bff template, ported to ryvulet.",
+  "type": "module",
+  "dependencies": {
+    "@ryvulet/core": "0.0.0",
+    "@ryvulet/dynamodb": "0.0.0",
+    "@ryvulet/eventbridge": "0.0.0",
+    "@ryvulet/sqs": "0.0.0"
+  }
+}

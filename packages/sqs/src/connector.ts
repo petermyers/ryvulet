@@ -30,18 +30,23 @@ export interface SendMessageBatchResponse {
 
 /** An SQS client for one queue. */
 export class SqsConnector {
-  readonly queueUrl: string | undefined;
+  readonly #queueUrl: string | undefined;
   readonly #client: SQSClient;
   readonly #retry: { maxRetries: number; retryWait: number };
 
   constructor(options: SqsConnectorOptions = {}) {
-    this.queueUrl = options.queueUrl ?? process.env['QUEUE_URL'];
+    this.#queueUrl = options.queueUrl;
     const config = clientConfig('sqs', options);
     this.#client = cachedClient('sqs', config, () => new SQSClient(config));
     this.#retry = options.retryConfig ?? {
       maxRetries: Number(process.env['BATCH_MAX_RETRIES']) || 8,
       retryWait: Number(process.env['BATCH_RETRY_WAIT']) || 100,
     };
+  }
+
+  /** The default queue (default: env `QUEUE_URL`, read at each request). */
+  get queueUrl(): string | undefined {
+    return this.#queueUrl ?? process.env['QUEUE_URL'];
   }
 
   /** Send messages, retrying the ones that failed with backoff. */

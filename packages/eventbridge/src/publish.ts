@@ -14,7 +14,7 @@ import { EventBridgeConnector, type EventBridgeConnectorOptions, type PutEventsR
 
 /** Options for {@link publishToEventBridge}. */
 export interface PublishToEventBridgeOptions extends EventBridgeConnectorOptions, RateOptions, CompressionOptions {
-  /** Default: env `BUS_NAME`. */
+  /** Default: env `BUS_NAME` (read at each request, like the other names below). */
   busName?: string;
   /** The events' `Source` (default: env `BUS_SRC`, else `custom`). */
   source?: string;
@@ -43,9 +43,6 @@ export function publishToEventBridge(
   options: PublishToEventBridgeOptions = {},
 ): <U extends PublishUow>(uows: Stream<U>) => Stream<U & EventBridgePublished> {
   const env = process.env;
-  const busName = options.busName ?? env['BUS_NAME'];
-  const source = options.source ?? env['BUS_SRC'] ?? 'custom';
-  const endpointId = options.endpointId ?? env['BUS_ENDPOINT_ID'];
   const batchSize = Math.min(options.batchSize ?? (Number(env['PUBLISH_BATCH_SIZE']) || Number(env['BATCH_SIZE']) || 10), 10);
   const maxRequestSize =
     options.maxRequestSize ?? (Number(env['PUBLISH_MAX_REQ_SIZE']) || Number(env['MAX_REQ_SIZE']) || 256 * 1024);
@@ -59,8 +56,8 @@ export function publishToEventBridge(
       ...uow,
       emit,
       publishRequestEntry: {
-        EventBusName: busName,
-        Source: source,
+        EventBusName: options.busName ?? process.env['BUS_NAME'],
+        Source: options.source ?? process.env['BUS_SRC'] ?? 'custom',
         DetailType: emit.type,
         Detail: serializeEvent(emit, options),
       },
@@ -77,6 +74,7 @@ export function publishToEventBridge(
         faulty({ batch }, async (): Promise<Array<U & EventBridgePublished>> => {
           const Entries = batch.flatMap((uow) => (uow.publishRequestEntry ? [uow.publishRequestEntry] : []));
           if (Entries.length === 0) return batch;
+          const endpointId = options.endpointId ?? process.env['BUS_ENDPOINT_ID'];
           const publishResponse = await connector.putEvents({ Entries, ...(endpointId ? { EndpointId: endpointId } : {}) });
           return batch.map((uow) => ({ ...uow, publishResponse }));
         }),
