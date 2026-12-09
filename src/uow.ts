@@ -17,6 +17,9 @@ export interface SourceUow<E extends EventEnvelope = EventEnvelope, R = unknown>
 }
 
 /** Several uows sent in one request (a batch write, a batched publish). */
-export interface BatchUow<U extends SourceUow = Uow> {
+export interface BatchUow<U extends object = Uow> {
   readonly batch: readonly U[];
 }
+
+/** What a {@link Fault} carries: a uow (possibly only its record, if decoding failed) or a batch. */
+export type FaultUow = Partial<Uow> | BatchUow<Partial<Uow>>;

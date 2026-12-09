@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { EventEnvelope } from './events.ts';
-import type { BatchUow, SourceUow, Uow } from './uow.ts';
+import type { FaultUow, Uow } from './uow.ts';
 import { compress } from './util/compression.ts';
 import { trimAndRedact } from './util/redact.ts';
 
@@ -15,16 +15,16 @@ export const FAULT_EVENT_TYPE = 'fault';
 export class Fault extends Error {
   override name = 'Fault';
   /** The uow that failed (a batch uow for batched requests). */
-  readonly uow: SourceUow | BatchUow<SourceUow>;
+  readonly uow: FaultUow;
 
-  constructor(cause: unknown, uow: SourceUow | BatchUow<SourceUow>) {
+  constructor(cause: unknown, uow: FaultUow) {
     super(cause instanceof Error ? cause.message : String(cause), { cause });
     this.uow = uow;
   }
 }
 
 /** Run `f(uow)`, turning a failure into a {@link Fault} for that uow. */
-export async function faulty<U extends SourceUow | BatchUow<SourceUow>, R>(uow: U, f: (uow: U) => R | Promise<R>): Promise<R> {
+export async function faulty<U extends FaultUow, R>(uow: U, f: (uow: U) => R | Promise<R>): Promise<R> {
   try {
     return await f(uow);
   } catch (error) {
