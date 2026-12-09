@@ -30,6 +30,9 @@
     "@ryvulet/core": "0.0.0",
     "strop": "^1.0.0"
   },
+  "peerDependencies": {
+    "@aws-sdk/client-eventbridge": "^3"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/petermyers/tributary.git",

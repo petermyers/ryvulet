@@ -1,9 +1,13 @@
 import type { Stream } from 'strop';
 import { retryable } from './retry.ts';
-import type { SourceUow } from './uow.ts';
+import type { EventEnvelope } from './events.ts';
 
-/** Anything with an event to publish. */
-export type PublishUow = SourceUow;
+/** A uow for a {@link Publisher}: its `event` is published (if it has one). */
+export interface PublishUow {
+  readonly event?: EventEnvelope | undefined;
+  /** Tagged on the published event. */
+  readonly pipeline?: string | undefined;
+}
 
 /**
  * Publishes the event of every uow it is given, passing the uows on. Failures are

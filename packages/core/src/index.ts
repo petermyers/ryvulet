@@ -1,5 +1,6 @@
 export { assemble } from './assemble.ts';
 export { backoff } from './backoff.ts';
+export { batchWithSize, type SizedBatchOptions } from './batch.ts';
 export { cachedClient, clearClients, clientConfig, type ClientOptions } from './client.ts';
 export { decode, outSkip, parseEvent, skipTag } from './decode.ts';
 export type { Event, EventEnvelope, EventMap, EventType, EventTypeMatcher, Matched } from './events.ts';
@@ -27,6 +28,7 @@ export {
   type SplitFields,
   type Stepped,
 } from './steps.ts';
+export { adornStandardTags, envTags } from './tags.ts';
 export type { BatchUow, FaultUow, SourceUow, Uow } from './uow.ts';
 export { COMPRESSION_PREFIX, compress, decompress, type CompressionOptions } from './util/compression.ts';
 export { trimAndRedact } from './util/redact.ts';

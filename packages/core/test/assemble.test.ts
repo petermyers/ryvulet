@@ -41,7 +41,7 @@ function rule(id: string, f: (uow: Uow) => void | Promise<void> = () => {}, type
 /** A publisher that records what it is given. */
 function recorder() {
   const published: EventEnvelope[] = [];
-  const publish: Publisher = <U extends PublishUow>(uows: Stream<U>) => uows.tap((u) => void published.push(u.event));
+  const publish: Publisher = <U extends PublishUow>(uows: Stream<U>) => uows.tap((u) => void (u.event && published.push(u.event)));
   return { published, publish };
 }
 
