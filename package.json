@@ -8,6 +8,7 @@
     "packages/dynamodb",
     "packages/eventbridge",
     "packages/kinesis",
+    "packages/sns",
     "packages/sqs"
   ],
   "engines": {
