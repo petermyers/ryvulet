@@ -90,3 +90,12 @@ th { background: var(--bg-soft); }
   main { padding: 1rem 16px 4rem; }
   .links { gap: 0.75rem; }
 }
+
+/* Packages in the sidebar: collapsible, grouped. */
+.nav details.nav-package > summary { display: list-item; cursor: pointer; font-weight: 600; color: var(--text); }
+.nav details.nav-package > summary a { color: var(--text); }
+.nav-group { margin: 0.5rem 0 0.15rem 0.75rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.nav details.nav-package ul a { padding-left: 1.25rem; }
+h3.group { font-family: inherit; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 2rem 0 0; }
+.related { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.875rem; }
+.nav details.nav-types > summary { display: list-item; cursor: pointer; }

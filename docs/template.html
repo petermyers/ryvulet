@@ -37,5 +37,15 @@
       {{api}}
     </main>
   </div>
+  <script>
+    // Open the sidebar package holding the current entry (and keep it in view).
+    function revealNav() {
+      const link = document.querySelector(`.nav a[href="${CSS.escape(location.hash)}"]`);
+      for (let d = link?.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
+      link?.scrollIntoView({ block: 'nearest' });
+    }
+    addEventListener('hashchange', revealNav);
+    revealNav();
+  </script>
 </body>
 </html>

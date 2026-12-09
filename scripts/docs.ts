@@ -43,10 +43,13 @@ const GROUPS: Array<[RegExp, string]> = [
   [/^(records|requests)\.ts$/, 'Types'],
   [/./, 'Utilities'],
 ];
-const GROUP_ORDER = GROUPS.map(([, g]) => g).filter((g, i, all) => all.indexOf(g) === i);
+/** Interfaces and type aliases go to `Types` (after everything else), except in these groups, where the types are the point. */
+const TYPE_GROUPS = new Set(['Events and units of work']);
+const GROUP_ORDER = [...GROUPS.map(([, g]) => g).filter((g, i, all) => g !== 'Types' && all.indexOf(g) === i), 'Types'];
 
 interface Entry {
   pkg: string;
+  isType: boolean;
   name: string;
   id: string;
   title: string;
@@ -191,12 +194,14 @@ function collect(): Entry[] {
         } else {
           signatures = [declarationText(first, sf)];
         }
+        const isType = ts.isInterfaceDeclaration(first) || ts.isTypeAliasDeclaration(first);
         entries.push({
           pkg,
           name,
           id: `${pkg}-${name.toLowerCase()}`,
           title,
-          group,
+          group: isType && !TYPE_GROUPS.has(group) ? 'Types' : group,
+          isType,
           signatures,
           description: doc.description,
           examples: doc.tags.get('example') ?? [],
@@ -209,6 +214,7 @@ function collect(): Entry[] {
     (a, b) =>
       PACKAGES.indexOf(a.pkg) - PACKAGES.indexOf(b.pkg) ||
       GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) ||
+      Number(b.name === b.pkg) - Number(a.name === a.pkg) || // a package's builder (`dynamodb()`) first
       a.name.localeCompare(b.name),
   );
 }
@@ -266,19 +272,35 @@ function packageDescription(pkg: string): string {
 
 function render(entries: Entry[], intro: string, guidesMd: string, version: string): string {
   const { preamble, guides } = parseGuides(guidesMd);
+  const groupsOf = (pkg: string) =>
+    GROUP_ORDER.map((group) => ({ group, items: entries.filter((e) => e.pkg === pkg && e.group === group) })).filter((g) => g.items.length);
   const nav =
     `<li class="nav-section"><a href="#guides">Guides</a>
         <ul>${guides.map((g) => `<li><a class="example-link" href="#${g.id}">${escape(g.title)}</a></li>`).join('')}</ul>
       </li>` +
     PACKAGES.map(
       (pkg) => `
-      <li class="nav-section"><a href="#${pkg}">@ryvulet/${pkg}</a>
-        <ul>${entries
-          .filter((e) => e.pkg === pkg)
-          .map((e) => `<li><a href="#${e.id}">${escape(e.title)}</a></li>`)
-          .join('')}</ul>
-      </li>`,
+      <li class="nav-section"><details class="nav-package">
+        <summary><a href="#${pkg}">@ryvulet/${pkg}</a></summary>
+        ${groupsOf(pkg)
+          .map(
+            ({ group, items }) => {
+              const list = `<ul>${items.map((e) => `<li><a href="#${e.id}">${escape(e.isType ? e.name : e.title.replace(/\(.*\)$/, '()'))}</a></li>`).join('')}</ul>`;
+              // The types are many and mostly reached from the functions that use them: collapsed.
+              return group === 'Types'
+                ? `<details class="nav-types"><summary class="nav-group">${group} (${items.length})</summary>${list}</details>`
+                : `<div class="nav-group">${group}</div>${list}`;
+            },
+          )
+          .join('')}
+      </details></li>`,
     ).join('');
+
+  /** The documented types of the same package that a function's or class's signature mentions. */
+  const related = (e: Entry): Entry[] =>
+    e.isType
+      ? []
+      : entries.filter((t) => t.pkg === e.pkg && t.isType && t.group === 'Types' && new RegExp(`\\b${t.name}\\b`).test(e.signatures.join('\n')));
 
   const guidesBody = `
     <section id="guides">
@@ -296,8 +318,7 @@ function render(entries: Entry[], intro: string, guidesMd: string, version: stri
     </section>`;
 
   const api = PACKAGES.map((pkg) => {
-    const items = entries.filter((e) => e.pkg === pkg);
-    const groups = GROUP_ORDER.map((group) => ({ group, items: items.filter((e) => e.group === group) })).filter((g) => g.items.length);
+    const groups = groupsOf(pkg);
     return `
     <section id="${pkg}">
       <h2>@ryvulet/${pkg}</h2>
@@ -314,6 +335,13 @@ function render(entries: Entry[], intro: string, guidesMd: string, version: stri
         <h3><a class="anchor" href="#${e.id}">${escape(e.title)}</a></h3>
         ${highlight(e.signatures.join('\n'))}
         <div class="description">${marked.parse(linkify(e.description, entries, e.pkg)) as string}</div>
+        ${
+          related(e).length
+            ? `<p class="related">Types: ${related(e)
+                .map((t) => `<a href="#${t.id}"><code>${t.name}</code></a>`)
+                .join(', ')}</p>`
+            : ''
+        }
         ${e.examples.map((x) => highlight(x)).join('')}
       </article>`,
         )
