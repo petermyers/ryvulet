@@ -1,53 +1,44 @@
 import type { Stream } from 'strop';
+import type { UpdateRequest } from '../aws/dynamodb-types.ts';
 import { matchesEventType, type EventEnvelope, type EventMap, type EventTypeMatcher, type Matched } from '../events.ts';
 import { faulty } from '../faults.ts';
 import type { BaseRule, Rule } from '../rules.ts';
+import { updateDynamoDB, type DynamoDBSinkOptions } from '../sinks/dynamodb.ts';
 import type { Uow } from '../uow.ts';
+import { commonSteps, onEvents, parallelOf, type CommonSteps, type Stepped } from './steps.ts';
 
-/** A DynamoDB UpdateItem request (the document-client shape). */
-export interface UpdateRequest {
-  Key: Record<string, unknown>;
-  UpdateExpression: string;
-  ExpressionAttributeNames?: Record<string, string>;
-  ExpressionAttributeValues?: Record<string, unknown>;
-  ConditionExpression?: string;
-}
-
-/** Writes an update request; the DynamoDB connector by default. */
-export type Updater = (request: UpdateRequest, tableName: string | undefined) => Promise<unknown>;
-
-export interface MaterializeRule<M extends EventMap, ET extends EventTypeMatcher<M>> extends BaseRule<M, ET> {
+export interface MaterializeRule<M extends EventMap, ET extends EventTypeMatcher<M>, S = never>
+  extends BaseRule<M, ET>,
+    CommonSteps<Uow<Matched<M, ET>>, S>,
+    Omit<DynamoDBSinkOptions, 'parallel'> {
   /** The update to apply for an event (may be async). */
-  toUpdateRequest: (uow: Uow<Matched<M, ET>>) => UpdateRequest | Promise<UpdateRequest>;
-  /** Table to write to (default: env ENTITY_TABLE_NAME / EVENT_TABLE_NAME). */
-  tableName?: string;
-  /** Override the DynamoDB write (tests, custom clients). */
-  update?: Updater;
+  toUpdateRequest: (uow: Stepped<Uow<Matched<M, ET>>, S>) => UpdateRequest | Promise<UpdateRequest>;
+  /** Applied instead when the update's condition fails (e.g. the stored item is newer). */
+  toFallbackUpdateRequest?: (uow: Stepped<Uow<Matched<M, ET>>, S>) => UpdateRequest | Promise<UpdateRequest>;
 }
 
 /** Materialized view: turn each matching event into a DynamoDB update. */
-export function materialize<M extends EventMap>(): <const ET extends EventTypeMatcher<M>>(
-  rule: MaterializeRule<M, ET>,
+export function materialize<M extends EventMap>(): <const ET extends EventTypeMatcher<M>, S = never>(
+  rule: MaterializeRule<M, ET, S>,
 ) => Rule {
   return (rule) => {
-    const parallel = rule.parallel ?? (Number(process.env.PARALLEL) || 4);
-    const update: Updater =
-      rule.update ??
-      (() => Promise.reject(new Error('materialize: no DynamoDB connector yet (pass `update`)')));
-    type In = Uow<Matched<M, typeof rule.eventType>>;
+    const parallel = parallelOf(rule);
+    const update = updateDynamoDB(rule);
     return {
       id: rule.id,
       flavor: 'materialize',
       handles: (type) => matchesEventType(rule.eventType as EventTypeMatcher<EventMap>, type),
       pipeline: (uows: Stream<Uow<EventEnvelope>>) =>
-        uows
-          .filter((uow) => matchesEventType(rule.eventType as EventTypeMatcher<EventMap>, uow.event.type))
-          .map((uow) => uow as unknown as In) // narrowed by the event type check above
-          .filter((uow) => (rule.filters ?? []).every((f) => f(uow)))
-          .map((uow) => faulty(uow, async (u) => ({ ...u, updateRequest: await rule.toUpdateRequest(u) })))
+        commonSteps(onEvents(uows, rule), rule)
+          .map((uow) =>
+            faulty(uow, async (u) => ({
+              ...u,
+              updateRequest: await rule.toUpdateRequest(u),
+              fallbackUpdateRequest: rule.toFallbackUpdateRequest ? await rule.toFallbackUpdateRequest(u) : undefined,
+            })),
+          )
           .parallel(parallel)
-          .map((uow) => faulty(uow, async (u) => ({ ...u, updateResponse: await update(u.updateRequest, rule.tableName) })))
-          .parallel(parallel),
+          .through(update),
     };
   };
 }

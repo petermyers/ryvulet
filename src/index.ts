@@ -11,7 +11,21 @@ export {
   type FaultEvent,
 } from './faults.ts';
 export { flavors } from './flavors/index.ts';
-export type { MaterializeRule, UpdateRequest, Updater } from './flavors/materialize.ts';
+export type { MaterializeRule } from './flavors/materialize.ts';
+export type { CommonSteps, CompactOptions, SplitFields, Stepped } from './flavors/steps.ts';
+export type * from './aws/dynamodb-types.ts';
+export { clearClients, type ClientOptions } from './connectors/client.ts';
+export { DynamoDBConnector, type DynamoDBConnectorOptions } from './connectors/dynamodb.ts';
+export {
+  pkCondition,
+  putDynamoDB,
+  timestampCondition,
+  updateDynamoDB,
+  updateExpression,
+  type DynamoDBSinkOptions,
+  type UpdateUow,
+} from './sinks/dynamodb.ts';
+export type { RateOptions } from './sinks/ratelimit.ts';
 export { handler, type Source } from './handler.ts';
 export { resolveOptions, type Options, type PublishUow, type Publisher } from './options.ts';
 export { isRetryableError, retryable } from './retry.ts';
