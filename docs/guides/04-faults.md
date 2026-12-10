@@ -1,0 +1,99 @@
+# Faults
+
+## How faults work
+
+A stream processor can't stop for one bad event: the events behind it would wait, and the
+platform would redeliver the whole batch, again and again. So when processing one uow
+fails, ryvulet sets it aside as a `Fault` and carries on with the rest. At the end of the
+invocation, each fault is published as a `fault` event through the handler's `publish`
+option, and the invocation succeeds.
+
+In a flavor, an error from any of your callbacks (`toUpdateRequest`, `toEvent`, ...) or
+from its requests is a fault for that uow. Here one event of three fails:
+
+```ts
+import { strop, type Stream } from 'strop';
+import { assemble, faulty, pipeline, type PublishUow, type SourceUow } from '@ryvulet/core';
+
+type Events = { 'thing-submitted': { thing: { id: string } } };
+
+const published: string[] = [];
+const publish = <U extends PublishUow>(uows: Stream<U>): Stream<U> => uows.tap((uow) => void published.push(uow.emit?.type ?? ''));
+
+const rule = pipeline<Events>()({
+  id: 'p1',
+  eventType: 'thing-submitted',
+  pipeline: (uows) =>
+    uows
+      .map((uow) =>
+        faulty(uow, (u) => {
+          if (u.event.thing.id === 'bad') throw new Error('not a valid thing');
+          return u;
+        }),
+      )
+      .parallel(4),
+});
+
+const event = (id: string): SourceUow => {
+  const submitted = { id, type: 'thing-submitted', timestamp: 1, thing: { id } };
+  return { record: {}, event: submitted };
+};
+const done = await assemble(strop([event('a'), event('bad'), event('c')]), [rule], { publish }).toArray();
+done.map((uow) => uow.event.id); // => ['a', 'c']
+published; // => ['fault']
+```
+
+Without a `publish` option, an invocation with faults fails instead.
+
+## Fault events
+
+A fault event has the same shape as aws-lambda-stream's, so the same fault monitoring
+and resubmission tooling works:
+
+```json
+{
+  "id": "...",
+  "type": "fault",
+  "timestamp": 1733800000000,
+  "partitionKey": "...",
+  "tags": { "functionname": "my-service-dev-listener", "pipeline": "p1" },
+  "err": { "name": "Error", "message": "not a valid thing", "stack": "..." },
+  "uow": { "pipeline": "p1", "record": { "...": "the Lambda record" }, "event": { "...": "" } }
+}
+```
+
+The `uow` keeps the original Lambda record, so the event can be resubmitted once the cause
+is fixed. Encrypted fields are redacted, and a fault too large to publish keeps only the record(s).
+A fault for a batched request carries the batch: `uow.batch`.
+
+## Faults in your own code
+
+In a custom pipeline or step, run the work for each uow inside `faulty(uow, f)`: whatever
+`f` throws becomes a fault carrying that uow. `faultyStep(uows, parallel, f)` is the same,
+`parallel` at a time. For a request that sends many uows at once, use
+`faulty({ batch }, f)`, so the fault carries the batch (see
+[Batching and unbatching](#guide-batching-and-unbatching)).
+
+An error that isn't a `Fault`, thrown outside `faulty`, fails the whole invocation, and
+the platform retries the batch. Keep that for failures retrying can fix.
+
+## Retrying instead of faulting
+
+Some failures are worth retrying rather than faulting: throttling, timeouts, a service
+having a bad minute. The AWS SDK already retries those (up to 11 attempts with backoff).
+If they still fail, setting `STREAM_RETRY_ENABLED=true` makes them fail the invocation, so
+the platform retries the batch, instead of becoming faults. For your own rule on which
+errors to retry, pass `retryable`:
+
+```ts
+import { handler, isRetryableError } from '@ryvulet/core';
+import { fromEventBridge, publishToEventBridge, type EventBridgeEvent } from '@ryvulet/eventbridge';
+
+export const listener = handler((event: EventBridgeEvent) => fromEventBridge(event), [], {
+  publish: publishToEventBridge(),
+  retryable: (error) => isRetryableError(error) || (error instanceof Error && error.message.includes('locked')),
+});
+```
+
+Retrying a batch reprocesses its earlier events too, so keep your writes idempotent:
+`timestampCondition` for updates, event ids as keys.

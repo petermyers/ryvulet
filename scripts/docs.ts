@@ -221,7 +221,7 @@ function collect(): Entry[] {
 
 // --- rendering -----------------------------------------------------------------
 
-const highlighter = await createHighlighter({ themes: ['github-light', 'github-dark'], langs: ['ts', 'sh'] });
+const highlighter = await createHighlighter({ themes: ['github-light', 'github-dark'], langs: ['ts', 'sh', 'json'] });
 const highlight = (code: string, lang = 'ts') =>
   highlighter.codeToHtml(code, { lang: lang === 'bash' ? 'sh' : lang || 'ts', themes: { light: 'github-light', dark: 'github-dark' } });
 
@@ -255,29 +255,54 @@ interface Guide {
   markdown: string;
 }
 
-/** docs/guides.md: an optional preamble, then one guide per `## Title`. */
-function parseGuides(md: string): { preamble: string; guides: Guide[] } {
-  const [preamble = '', ...parts] = md.split(/^## /m);
-  const guides = parts.map((part) => {
-    const newline = part.indexOf('\n');
-    const title = part.slice(0, newline).trim();
-    return { id: `guide-${slug(title)}`, title, markdown: part.slice(newline + 1) };
-  });
-  return { preamble: preamble.trim(), guides };
+interface GuideGroup {
+  id: string;
+  title: string;
+  preamble: string;
+  guides: Guide[];
+}
+
+/**
+ * docs/guides/*.md, in file name order: each is a group of guides, `# Group title`, an
+ * optional preamble, then one guide per `## Title`.
+ */
+function loadGuides(): GuideGroup[] {
+  const dir = join(ROOT, 'docs/guides');
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.md'))
+    .sort()
+    .map((f) => {
+      const md = readFileSync(join(dir, f), 'utf8');
+      const heading = /^# (.+)$/m.exec(md);
+      if (!heading?.[1]) throw new Error(`docs/guides/${f} must start with a "# Group title"`);
+      const title = heading[1].trim();
+      const [preamble = '', ...parts] = md.slice(heading.index + heading[0].length).split(/^## /m);
+      const guides = parts.map((part) => {
+        const newline = part.indexOf('\n');
+        const guideTitle = part.slice(0, newline).trim();
+        return { id: `guide-${slug(guideTitle)}`, title: guideTitle, markdown: part.slice(newline + 1) };
+      });
+      return { id: `guides-${slug(title)}`, title, preamble: preamble.trim(), guides };
+    });
 }
 
 function packageDescription(pkg: string): string {
   return (JSON.parse(readFileSync(join(ROOT, 'packages', pkg, 'package.json'), 'utf8')) as { description: string }).description;
 }
 
-function render(entries: Entry[], intro: string, guidesMd: string, version: string): string {
-  const { preamble, guides } = parseGuides(guidesMd);
+function render(entries: Entry[], intro: string, groups: GuideGroup[], version: string): string {
   const groupsOf = (pkg: string) =>
     GROUP_ORDER.map((group) => ({ group, items: entries.filter((e) => e.pkg === pkg && e.group === group) })).filter((g) => g.items.length);
   const nav =
-    `<li class="nav-section"><a href="#guides">Guides</a>
-        <ul>${guides.map((g) => `<li><a class="example-link" href="#${g.id}">${escape(g.title)}</a></li>`).join('')}</ul>
-      </li>` +
+    `<li class="nav-section"><details class="nav-package" open>
+        <summary><a href="#guides">Guides</a></summary>
+        ${groups
+          .map(
+            (group) => `<div class="nav-group"><a href="#${group.id}">${escape(group.title)}</a></div>
+        <ul>${group.guides.map((g) => `<li><a class="example-link" href="#${g.id}">${escape(g.title)}</a></li>`).join('')}</ul>`,
+          )
+          .join('')}
+      </details></li>` +
     PACKAGES.map(
       (pkg) => `
       <li class="nav-section"><details class="nav-package">
@@ -305,14 +330,20 @@ function render(entries: Entry[], intro: string, guidesMd: string, version: stri
   const guidesBody = `
     <section id="guides">
       <h2>Guides</h2>
-      <div class="description">${marked.parse(linkify(preamble, entries)) as string}</div>
-      ${guides
+      ${groups
+        .map(
+          (group) => `
+      <h3 class="group" id="${group.id}"><a class="anchor" href="#${group.id}">${escape(group.title)}</a></h3>
+      ${group.preamble ? `<div class="description">${marked.parse(linkify(group.preamble, entries)) as string}</div>` : ''}
+      ${group.guides
         .map(
           (g) => `
       <article id="${g.id}" class="example">
         <h3><a class="anchor" href="#${g.id}">${escape(g.title)}</a></h3>
         <div class="description">${marked.parse(linkify(g.markdown, entries)) as string}</div>
       </article>`,
+        )
+        .join('')}`,
         )
         .join('')}
     </section>`;
@@ -471,14 +502,14 @@ if (unlisted.length > 0) throw new Error(`Packages missing from PACKAGES in scri
 
 const entries = collect();
 const intro = readFileSync(join(ROOT, 'docs/intro.md'), 'utf8');
-const guides = readFileSync(join(ROOT, 'docs/guides.md'), 'utf8');
+const guides = loadGuides();
 const version = (JSON.parse(readFileSync(join(ROOT, 'packages/core/package.json'), 'utf8')) as { version: string }).version;
 const codeBlocks = (md: string) => [...md.matchAll(/```ts\n([^]*?)```/g)].map((m) => m[1] as string);
 
 await checkExamples([
   ...entries.flatMap((e) => e.examples.map((code) => ({ name: e.id, code }))),
   ...codeBlocks(intro).map((code) => ({ name: 'intro', code })),
-  ...parseGuides(guides).guides.flatMap((g) => codeBlocks(g.markdown).map((code) => ({ name: g.id, code }))),
+  ...guides.flatMap((group) => group.guides.flatMap((g) => codeBlocks(g.markdown).map((code) => ({ name: g.id, code })))),
 ]);
 
 mkdirSync(OUT, { recursive: true });
