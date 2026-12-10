@@ -1,7 +1,7 @@
 /** The listener's rules: save the things from domain events in the service's table. */
-import type { Rule } from '@ryvulet/core';
+import type { EventSchemas, Rule } from '@ryvulet/core';
 import { dynamodb } from '@ryvulet/dynamodb';
-import { toUpdateRequest, type Thing } from '../models/thing.ts';
+import { ThingPayload, toUpdateRequest, type Thing } from '../models/thing.ts';
 
 /** The events the listener consumes. */
 export type ListenerEvents = {
@@ -9,6 +9,14 @@ export type ListenerEvents = {
   'thing-created': { thing: Thing };
   'thing-updated': { thing: Thing };
   'thing-deleted': { thing: Thing };
+};
+
+/** They come from other services, so check them: each carries a thing. */
+export const schemas: EventSchemas<ListenerEvents> = {
+  'thing-submitted': ThingPayload,
+  'thing-created': ThingPayload,
+  'thing-updated': ThingPayload,
+  'thing-deleted': ThingPayload,
 };
 
 const { materialize } = dynamodb<ListenerEvents>();

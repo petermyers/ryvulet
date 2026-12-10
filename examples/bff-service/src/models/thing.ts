@@ -1,54 +1,64 @@
 import { ttl, timestampCondition, updateExpression, type UpdateRequest } from '@ryvulet/dynamodb';
+import { z } from 'zod';
 
-export const DISCRIMINATOR = 'thing';
-export const ELEMENT_DISCRIMINATOR = 'element';
+export const DISCRIMINATOR = 'thing' as const;
+export const ELEMENT_DISCRIMINATOR = 'element' as const;
 /** Elements are stored under the thing's pk, with sort key `elements|<id>`. */
 export const ELEMENTS = 'elements';
 
-export type Status = 'SUBMITTED' | 'RESUBMITTED' | 'REJECTED' | 'APPROVED';
+export const Status = z.enum(['SUBMITTED', 'RESUBMITTED', 'REJECTED', 'APPROVED']);
+export type Status = z.infer<typeof Status>;
+
+// Schemas are loose objects: attributes they don't list pass through (a tolerant reader).
+
+export const Element = z.looseObject({ id: z.string(), name: z.string() });
+export type Element = z.infer<typeof Element>;
 
 /** A thing, as the service's API and events show it. */
-export interface Thing {
-  id: string;
-  name: string;
-  description?: string;
-  status?: Status;
-  lastModifiedBy?: string;
-  timestamp?: number;
-  elements?: Element[];
-}
+export const Thing = z.looseObject({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().optional(),
+  status: Status.optional(),
+  lastModifiedBy: z.string().optional(),
+  timestamp: z.number().optional(),
+  elements: z.array(Element).optional(),
+});
+export type Thing = z.infer<typeof Thing>;
 
-export interface Element {
-  id: string;
-  name: string;
-}
+/** The payload of the domain events that carry a thing. */
+export const ThingPayload = z.looseObject({ thing: Thing });
 
 /** Fields every item in the table has. */
-interface Stored {
-  pk: string;
-  sk: string;
-  discriminator: string;
-  timestamp: number;
-  lastModifiedBy?: string;
-  deleted?: boolean | null;
-  latched?: boolean | null;
-  ttl?: number;
-  awsregion?: string;
-}
+const Stored = z.looseObject({
+  pk: z.string(),
+  sk: z.string(),
+  timestamp: z.number(),
+  lastModifiedBy: z.string().optional(),
+  deleted: z.boolean().nullable().optional(),
+  latched: z.boolean().nullable().optional(),
+  ttl: z.number().optional(),
+  awsregion: z.string().optional(),
+});
 
 /** A thing's item in the table. */
-export interface ThingItem extends Stored {
-  discriminator: typeof DISCRIMINATOR;
-  name: string;
-  description?: string;
-  status?: Status;
-}
+export const ThingItem = Stored.extend({
+  discriminator: z.literal(DISCRIMINATOR),
+  name: z.string(),
+  description: z.string().optional(),
+  status: Status.optional(),
+});
+export type ThingItem = z.infer<typeof ThingItem>;
 
 /** An element's item in the table. */
-export interface ElementItem extends Stored {
-  discriminator: typeof ELEMENT_DISCRIMINATOR;
-  name: string;
-}
+export const ElementItem = Stored.extend({
+  discriminator: z.literal(ELEMENT_DISCRIMINATOR),
+  name: z.string(),
+});
+export type ElementItem = z.infer<typeof ElementItem>;
+
+/** The table's item schemas, by entity, for `fromDynamodb`'s `schemas`. */
+export const ITEM_SCHEMAS: { thing: typeof ThingItem; element: typeof ElementItem } = { thing: ThingItem, element: ElementItem };
 
 export type StatusEvent = 'thing-submitted' | 'thing-resubmitted' | 'thing-rejected' | 'thing-approved';
 

@@ -12,7 +12,13 @@ frontend needs.
   with the thing's elements queried from the same partition. A `job` publishes a reminder
   per approved thing.
 - **Model** (`src/models/thing.ts`): the table's items, the thing they make up, and the
-  update request for an event.
+  update request for an event. Each is a zod schema, with its TypeScript type derived from
+  it, so the types and the runtime checks can't drift apart.
+
+Both functions validate what they receive. The listener checks the domain events from other
+services by type (`schemas` in `src/listener/rules.ts`); the trigger checks the table's items
+by entity (`fromDynamodb`'s `schemas`: one `ThingItem` schema for every `thing-*` change).
+Data that doesn't match becomes a fault event, before any rule sees it.
 
 Each function has its rules in `rules.ts` and its handler in `index.ts`. The handler module
 sets the default publisher (`setDefaultPublish(publishToEventBridge())`), which publishes the

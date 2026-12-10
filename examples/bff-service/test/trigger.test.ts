@@ -67,4 +67,18 @@ describe('trigger', () => {
     ]);
     expect(ddb.commandCalls(ScanCommand)[0]?.args[0].input.FilterExpression).toBe('#status = :status');
   });
+
+  it("faults a change to an item that doesn't match its schema", async () => {
+    const { status: _status, ...rest } = thingItem;
+    const events = toDynamodbRecords([
+      { timestamp: 1, keys: { pk: '1', sk: 'thing' }, newImage: { ...rest, status: 'LOST', latched: null } },
+    ]);
+    expect(await handle(events)).toBe('Success');
+    const [fault] = published();
+    expect(fault).toMatchObject({
+      type: 'fault',
+      err: { name: 'SchemaValidationError', message: expect.stringContaining('(thing-created) doesn\'t match its schema: status:') },
+    });
+    expect(published()).toHaveLength(1);
+  });
 });

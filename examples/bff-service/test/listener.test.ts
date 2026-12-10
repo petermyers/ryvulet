@@ -50,4 +50,17 @@ describe('listener', () => {
     const detail = JSON.parse(eb.commandCalls(PutEventsCommand)[0]?.args[0].input.Entries?.[0]?.Detail ?? '{}');
     expect(detail).toMatchObject({ type: 'fault', err: { message: 'boom' }, tags: { pipeline: 'm1' } });
   });
+
+  it("faults an event that doesn't match its schema, and saves the rest", async () => {
+    ddb.on(UpdateCommand).resolves({});
+    eb.on(PutEventsCommand).resolves({ FailedEntryCount: 0, Entries: [] });
+    const invalid = { id: 'e2', type: 'thing-created', timestamp: 1, thing: { id: '2' } }; // no name
+    expect(await handle(toSqsEventRecords([event('e1', 'thing-submitted'), invalid]))).toBe('Success');
+    expect(ddb.commandCalls(UpdateCommand)).toHaveLength(1);
+    const detail = JSON.parse(eb.commandCalls(PutEventsCommand)[0]?.args[0].input.Entries?.[0]?.Detail ?? '{}');
+    expect(detail).toMatchObject({
+      type: 'fault',
+      err: { name: 'SchemaValidationError', message: expect.stringContaining("Event e2 (thing-created) doesn't match its schema: thing.name:") },
+    });
+  });
 });

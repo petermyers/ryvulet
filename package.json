@@ -25,7 +25,7 @@
   },
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p examples/bff-service",
     "test": "vitest run",
     "clean": "npm run clean --workspaces --if-present",
     "docs": "node scripts/docs.ts",

@@ -12,7 +12,8 @@
     "@ryvulet/core": "0.0.0",
     "@ryvulet/dynamodb": "0.0.0",
     "@ryvulet/eventbridge": "0.0.0",
-    "@ryvulet/sqs": "0.0.0"
+    "@ryvulet/sqs": "0.0.0",
+    "zod": "^4.6.7"
   },
   "scripts": {
     "deploy": "serverless deploy",

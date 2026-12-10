@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    // An application, not a published package: no declaration files to keep isolated.
+    "isolatedDeclarations": false,
+    "declaration": false
+  },
+  "include": ["src", "test"]
+}
