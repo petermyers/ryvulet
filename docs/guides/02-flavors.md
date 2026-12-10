@@ -19,6 +19,18 @@ Every rule has an `id` (unique: it names the pipeline in logs and fault events),
 `eventType` (a type, a list of types, or a RegExp), and optionally `filters` (more
 conditions on the typed uow) and `parallel`. Pass the rules to `handler` with a source.
 
+The flavors that publish (`cdc`, `evaluate`, `expired`, `job`) take a `publish` option. Most
+services publish everything to one bus, so set a default once instead, in the module that
+defines the handlers; it also publishes fault events. The examples below pass `publish`
+explicitly, which works either way.
+
+```ts
+import { setDefaultPublish } from '@ryvulet/core';
+import { publishToEventBridge } from '@ryvulet/eventbridge';
+
+setDefaultPublish(publishToEventBridge());
+```
+
 ## materialize
 
 Turn events into a materialized view: each event becomes a DynamoDB update. Use it in a

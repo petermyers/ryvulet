@@ -1,5 +1,5 @@
 import type { Stream } from 'strop';
-import { faultyStep, parallelOf, type EventEnvelope, type Publisher, type Rule, type Uow } from '@ryvulet/core';
+import { faultyStep, parallelOf, publisherFor, type EventEnvelope, type Publisher, type Rule, type Uow } from '@ryvulet/core';
 import type { DynamoDBStreamRecord } from '../records.ts';
 import type { CollectedItem } from './collected.ts';
 
@@ -7,8 +7,8 @@ import type { CollectedItem } from './collected.ts';
 export interface ExpiredOptions {
   /** Default `expired`. */
   id?: string;
-  /** Publishes the expired events, e.g. `publishToEventBridge()`. */
-  publish: Publisher;
+  /** Publishes the expired events (default: the one set with `setDefaultPublish`). */
+  publish?: Publisher;
   parallel?: number;
 }
 
@@ -18,7 +18,7 @@ export interface ExpiredOptions {
  * type `expire` names. Its timestamp is the TTL. TTL deletion is not prompt, so use this for
  * event-time logic, not processing-time logic.
  */
-export function expired(options: ExpiredOptions): Rule {
+export function expired(options: ExpiredOptions = {}): Rule {
   const parallel = parallelOf(options);
   return {
     id: options.id ?? 'expired',
@@ -36,7 +36,7 @@ export function expired(options: ExpiredOptions): Rule {
         };
         return { ...uow, emit };
       });
-      return options.publish(emitted);
+      return publisherFor(options.publish, `expired rule ${options.id ?? 'expired'}`)(emitted);
     },
   };
 }

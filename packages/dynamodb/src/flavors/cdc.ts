@@ -5,6 +5,7 @@ import {
   onEvents,
   outLatched,
   parallelOf,
+  publisherFor,
   toRule,
   type BaseRule,
   type Compacted,
@@ -31,8 +32,8 @@ type Fetched<M extends EventMap, ET> = Queried<M, ET> & {
 
 /** A {@link cdc} rule. */
 export interface CdcRule<M extends EventMap, ET extends EventTypeMatcher<M>> extends BaseRule<M, ET>, Omit<DynamoDBQueryOptions, 'parallel'> {
-  /** Publishes the events, e.g. `publishToEventBridge()`. */
-  publish: Publisher;
+  /** Publishes the events (default: the one set with `setDefaultPublish`). */
+  publish?: Publisher;
   /** Process only the latest event per group in a batch. */
   compact?: true | CompactOptions<In<M, ET>>;
   /** Query the items under the event's partition key (results in `uow.queryResponse`). */
@@ -76,7 +77,7 @@ export function cdc<M extends EventMap>(): <const ET extends EventTypeMatcher<M>
         const emit = { id, timestamp, ...(partitionKey === undefined ? {} : { partitionKey }), ...(tags ? { tags } : {}), ...draft };
         return { ...u, emit: emit as Event<M> };
       });
-      return rule.publish(emitted);
+      return publisherFor(rule.publish, `cdc rule ${rule.id}`)(emitted);
     });
   };
 }

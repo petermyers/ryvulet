@@ -5,8 +5,7 @@
 A stream processor can't stop for one bad event: the events behind it would wait, and the
 platform would redeliver the whole batch, again and again. So when processing one uow
 fails, ryvulet sets it aside as a `Fault` and carries on with the rest. At the end of the
-invocation, each fault is published as a `fault` event through the handler's `publish`
-option, and the invocation succeeds.
+invocation, each fault is published as a `fault` event, and the invocation succeeds.
 
 In a flavor, an error from any of your callbacks (`toUpdateRequest`, `toEvent`, ...) or
 from its requests is a fault for that uow. Here one event of three fails:
@@ -43,7 +42,8 @@ done.map((uow) => uow.event.id); // => ['a', 'c']
 published; // => ['fault']
 ```
 
-Without a `publish` option, an invocation with faults fails instead.
+Faults are published with the handler's `publish` option, else the default set with
+`setDefaultPublish`. With neither, an invocation with faults fails instead.
 
 ## Fault events
 

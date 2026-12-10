@@ -509,7 +509,10 @@ const codeBlocks = (md: string) => [...md.matchAll(/```ts\n([^]*?)```/g)].map((m
 await checkExamples([
   ...entries.flatMap((e) => e.examples.map((code) => ({ name: e.id, code }))),
   ...codeBlocks(intro).map((code) => ({ name: 'intro', code })),
-  ...guides.flatMap((group) => group.guides.flatMap((g) => codeBlocks(g.markdown).map((code) => ({ name: g.id, code })))),
+  ...guides.flatMap((group) => [
+    ...codeBlocks(group.preamble).map((code) => ({ name: group.id, code })),
+    ...group.guides.flatMap((g) => codeBlocks(g.markdown).map((code) => ({ name: g.id, code }))),
+  ]),
 ]);
 
 mkdirSync(OUT, { recursive: true });

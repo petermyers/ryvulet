@@ -52,7 +52,7 @@ export function assemble<S extends SourceRecord>(head: Stream<S>, rules: readonl
     strop<RuleUow<S>>((ctl) => {
       if (faults.length === 0) return ctl.end();
       if (!opt.publish) {
-        return ctl.error(new Error(`${faults.length} fault(s) but no publish option to publish them with`));
+        return ctl.error(new Error(`${faults.length} fault(s) but no publisher: give the handler a publish option, or call setDefaultPublish`));
       }
       const events = faults.splice(0).map((fault) => ({ emit: limitFaultSize(fault, opt) }));
       const published = opt

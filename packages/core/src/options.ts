@@ -18,9 +18,32 @@ export interface PublishUow {
  */
 export type Publisher = <U extends PublishUow>(uows: Stream<U>) => Stream<U>;
 
+let defaultPublisher: Publisher | undefined;
+
+/**
+ * Set the publisher used wherever none is given: for fault events when the handler has no
+ * `publish` option, and for flavors that publish (`cdc`, `evaluate`, `job`, `expired`) when
+ * the rule has none. Set it once, e.g. in the module that defines the handlers:
+ * `setDefaultPublish(publishToEventBridge())`. It is read when a pipeline runs, so rules
+ * built before it is set use it too. `undefined` clears it.
+ */
+export function setDefaultPublish(publish: Publisher | undefined): void {
+  defaultPublisher = publish;
+}
+
+/**
+ * The publisher for a step that publishes: `publish`, else the default (see
+ * {@link setDefaultPublish}). Throws if there is neither, naming `user` in the error.
+ */
+export function publisherFor(publish: Publisher | undefined, user: string): Publisher {
+  const found = publish ?? defaultPublisher;
+  if (!found) throw new Error(`${user} has no publisher: give it a publish option, or call setDefaultPublish`);
+  return found;
+}
+
 /** Options for {@link assemble} and {@link handler}. */
 export interface Options {
-  /** Publishes fault events (and, for flavors that emit events, those too). */
+  /** Publishes fault events (default: the one set with {@link setDefaultPublish}). */
   publish?: Publisher;
   /**
    * Errors that should fail the invocation (so the batch is retried) instead of becoming
@@ -40,7 +63,7 @@ export interface Options {
 /** `options` with every default filled in from the environment. */
 export function resolveOptions(options: Options = {}): Required<Omit<Options, 'publish'>> & Pick<Options, 'publish'> {
   return {
-    publish: options.publish,
+    publish: options.publish ?? defaultPublisher,
     retryable: options.retryable ?? retryable,
     enabledPipelines: options.enabledPipelines ?? list(process.env['ENABLED_PIPELINES']),
     disabledPipelines: options.disabledPipelines ?? list(process.env['DISABLED_PIPELINES']),

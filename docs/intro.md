@@ -21,7 +21,7 @@ handles and says what to do with them; a *flavor* (`materialize`, `cdc`, ...) is
 pipeline for a common job. A handler runs a source's events through every rule.
 
 ```ts
-import { handler } from '@ryvulet/core';
+import { handler, setDefaultPublish } from '@ryvulet/core';
 import { dynamodb, fromDynamodb, timestampCondition, updateExpression, type DynamoDBStreamEvent } from '@ryvulet/dynamodb';
 import { fromEventBridge, publishToEventBridge, type EventBridgeEvent } from '@ryvulet/eventbridge';
 
@@ -38,6 +38,9 @@ type Events = {
 
 const { materialize, cdc } = dynamodb<Events>();
 
+// Publish fault events, and the events cdc emits, to the bus.
+setDefaultPublish(publishToEventBridge());
+
 // Listener: save submitted things in the service's table.
 export const listener = handler(
   (event: EventBridgeEvent) => fromEventBridge(event),
@@ -52,7 +55,6 @@ export const listener = handler(
       }),
     }),
   ],
-  { publish: publishToEventBridge() }, // publishes fault events
 );
 
 // Trigger: publish an event when a thing changes, including the listener's changes.
@@ -62,11 +64,9 @@ export const trigger = handler(
     cdc({
       id: 't1',
       eventType: ['thing-created', 'thing-updated'],
-      publish: publishToEventBridge(),
       toEvent: (uow) => ({ type: 'thing-approved', thing: { id: uow.event.raw.new.pk, name: uow.event.raw.new.name } }),
     }),
   ],
-  { publish: publishToEventBridge() },
 );
 ```
 

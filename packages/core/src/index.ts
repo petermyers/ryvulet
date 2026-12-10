@@ -29,7 +29,7 @@ export { pipeline, type EventPipelineRule, type RecordPipelineRule } from './fla
 export { sendMessages, type MessageOf, type Sender, type SendMessagesRule } from './flavors/sendMessages.ts';
 export { fetchHttp, HttpError, type FetchOptions, type FetchRequest } from './fetch.ts';
 export { handler, type HandlerOptions, type Source } from './handler.ts';
-export { resolveOptions, type Options, type PublishUow, type Publisher } from './options.ts';
+export { publisherFor, resolveOptions, setDefaultPublish, type Options, type PublishUow, type Publisher } from './options.ts';
 export { ratelimited, type RateOptions } from './ratelimit.ts';
 export { isRetryableError, retryable } from './retry.ts';
 export { toRule, type BaseRule, type Rule } from './rules.ts';

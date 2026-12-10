@@ -4,6 +4,7 @@ import {
   faultyStep,
   onEvents,
   parallelOf,
+  publisherFor,
   toRule,
   type BaseRule,
   type Event,
@@ -66,9 +67,9 @@ export interface JobRule<M extends EventMap, ET extends EventTypeMatcher<M>, S =
   toGetRequest?: (uow: Stepped<Queried<M, ET>, S>) => BatchGetRequest | undefined;
   /** Write back to the table. */
   toUpdateRequest?: (uow: Fetched<M, ET, S>) => UpdateRequest | undefined;
-  /** Or publish an event (needs `publish`). */
+  /** Or publish an event. */
   toEvent?: (uow: Updated<M, ET, S>) => Event<M> | undefined | Promise<Event<M> | undefined>;
-  /** Publishes the events, e.g. `publishToEventBridge()`. */
+  /** Publishes the events (default: the one set with `setDefaultPublish`). */
   publish?: Publisher;
   /**
    * Record progress once per job item (e.g. the scan's `LastEvaluatedKey`), with the last
@@ -85,7 +86,6 @@ export interface JobRule<M extends EventMap, ET extends EventTypeMatcher<M>, S =
  */
 export function job<M extends EventMap>(): <const ET extends EventTypeMatcher<M>, S = never>(rule: JobRule<M, ET, S>) => Rule {
   return <const ET extends EventTypeMatcher<M>, S = never>(rule: JobRule<M, ET, S>) => {
-    if (rule.toEvent && !rule.publish) throw new TypeError(`job ${rule.id}: toEvent needs a publish option`);
     const parallel = parallelOf(rule);
     const scan = scanSplitDynamoDB(rule);
     const querySplit = querySplitDynamoDB(rule);
@@ -110,7 +110,7 @@ export function job<M extends EventMap>(): <const ET extends EventTypeMatcher<M>
       })).through(get);
       const updated = faultyStep(fetched, parallel, (u) => ({ ...u, updateRequest: rule.toUpdateRequest?.(u) })).through(updates);
       const emitted = faultyStep(updated, parallel, async (u) => ({ ...u, emit: await rule.toEvent?.(u) }));
-      const published = rule.publish ? rule.publish(emitted) : emitted;
+      const published = rule.toEvent ? publisherFor(rule.publish, `job rule ${rule.id}`)(emitted) : emitted;
       return rule.toCursorUpdateRequest ? flushCursor(published) : published;
     });
 

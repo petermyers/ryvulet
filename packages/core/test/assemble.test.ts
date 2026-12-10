@@ -10,8 +10,7 @@ import {
   type PublishUow,
   type Rule,
   type SourceUow,
-  type Uow,
-} from '../src/index.ts';
+  type Uow, setDefaultPublish } from '../src/index.ts';
 
 const event = (id: string, type = 'thing-created'): EventEnvelope => ({ id, type, timestamp: 1 });
 const head = (...events: EventEnvelope[]): Stream<SourceUow> =>
@@ -109,8 +108,23 @@ describe('assemble', () => {
 
   it('fails when there are faults but nothing to publish them with', async () => {
     await expect(assemble(head(event('1')), [rule('a', () => { throw new Error('x'); })]).done()).rejects.toThrow(
-      /1 fault\(s\) but no publish option/,
+      /1 fault\(s\) but no publisher/,
     );
+  });
+
+  it('publishes faults with the default publisher when there is no publish option', async () => {
+    const fallback = recorder();
+    const own = recorder();
+    setDefaultPublish(fallback.publish);
+    try {
+      const failing = rule('a', () => { throw new Error('x'); });
+      await assemble(head(event('1')), [failing]).done();
+      await assemble(head(event('2')), [failing], { publish: own.publish }).done();
+      expect(fallback.published.map((e) => e.type)).toEqual(['fault']);
+      expect(own.published.map((e) => e.type)).toEqual(['fault']);
+    } finally {
+      setDefaultPublish(undefined);
+    }
   });
 
   it('retryable errors fail the stream instead of becoming faults', async () => {

@@ -16,6 +16,7 @@ import {
   type PublishUow,
   type Rule,
   type SourceUow,
+  setDefaultPublish,
 } from '@ryvulet/core';
 import { dynamodb, expired, fromDynamodb, toDynamodbRecords, ttl, updateExpression } from '../src/index.ts';
 
@@ -327,8 +328,24 @@ describe('job', () => {
     expect(out.map((u) => 'cursorUpdateRequest' in u)).toEqual([false, true]);
   });
 
-  it('needs publish for toEvent', () => {
-    expect(() => job({ id: 'j', eventType: 'job-created', toEvent: () => undefined })).toThrow('toEvent needs a publish option');
+  it('needs a publisher for toEvent: its own, else the default', async () => {
+    ddb.on(ScanCommand).resolves({ Items: [{ pk: 'a' }] });
+    const created = () => fromDynamodb(toDynamodbRecords([{ timestamp: 1, keys: { pk: 'j1', sk: 'job' }, newImage: { pk: 'j1', sk: 'job', discriminator: 'job', timestamp: 1 } }]));
+    const rule = job({
+      id: 'j',
+      eventType: 'job-created',
+      toScanRequest: () => ({}),
+      toEvent: (uow) => ({ id: 'r1', type: 'thing-reminder', timestamp: uow.event.timestamp, thing: { id: 'a', name: '' } }),
+    });
+    expect(() => run(created(), rule)).toThrow('job rule j has no publisher');
+    const { published, publish } = recorder();
+    setDefaultPublish(publish);
+    try {
+      await run(created(), rule);
+      expect(published.map((e) => e.id)).toEqual(['r1']);
+    } finally {
+      setDefaultPublish(undefined);
+    }
   });
 });
 
@@ -435,6 +452,32 @@ describe('flavor options and edge cases', () => {
     );
     expect(out).toEqual([expect.objectContaining({ cursorUpdateRequest: undefined, cursorUpdateResponse: undefined })]);
     expect(ddb.commandCalls(UpdateCommand)).toHaveLength(0);
+  });
+});
+
+describe('setDefaultPublish', () => {
+  afterEach(() => setDefaultPublish(undefined));
+
+  it('cdc, evaluate and expired use the default publisher unless the rule has one', async () => {
+    const fallback = recorder();
+    const own = recorder();
+    setDefaultPublish(fallback.publish);
+    const change = () => fromDynamodb(toDynamodbRecords([{ timestamp: 1, keys: { pk: '1', sk: 'thing' }, newImage: thing() }]));
+    await run(change(), cdc({ id: 'd1', eventType: 'thing-created' }));
+    await run(change(), cdc({ id: 'd2', eventType: 'thing-created', publish: own.publish }));
+    await run(fromDynamodb(collectedInsert(submitted)), evaluate({ id: 'd3', eventType: 'thing-submitted', emit: 'thing-approved' }));
+    expect(fallback.published.map((e) => e.type)).toEqual(['thing-created', 'thing-approved']);
+    expect(own.published.map((e) => e.type)).toEqual(['thing-created']);
+    expect(expired().id).toBe('expired');
+  });
+
+  it('a rule without a publisher fails when it runs', () => {
+    const change = fromDynamodb(toDynamodbRecords([{ timestamp: 1, keys: { pk: '1', sk: 'thing' }, newImage: thing() }]));
+    expect(() => run(change, cdc({ id: 'd4', eventType: 'thing-created' }))).toThrow('cdc rule d4 has no publisher');
+    expect(() => run(fromDynamodb(collectedInsert(submitted)), evaluate({ id: 'd5', eventType: 'thing-submitted', emit: 'thing-approved' }))).toThrow(
+      'evaluate rule d5 has no publisher',
+    );
+    expect(() => run(fromDynamodb(collectedInsert(submitted)), expired())).toThrow('expired rule expired has no publisher');
   });
 });
 

@@ -4,6 +4,7 @@ import {
   faultyStep,
   onEvents,
   parallelOf,
+  publisherFor,
   toRule,
   type BaseRule,
   type Compacted,
@@ -41,8 +42,8 @@ export interface EvaluateRule<M extends EventMap, ET extends EventTypeMatcher<M>
   extends Omit<BaseRule<M, ET>, 'filters'>,
     Omit<DynamoDBQueryOptions, 'parallel'> {
   filters?: ReadonlyArray<(uow: In<M, ET>) => boolean>;
-  /** Publishes the higher-order events, e.g. `publishToEventBridge()`. */
-  publish: Publisher;
+  /** Publishes the higher-order events (default: the one set with `setDefaultPublish`). */
+  publish?: Publisher;
   /** Process only the latest event per group in a batch. */
   compact?: true | CompactOptions<In<M, ET>>;
   /** Only evaluate correlations stored with this suffix (and only those without one, if unset). */
@@ -136,7 +137,7 @@ export function evaluate<M extends EventMap>(): <const ET extends EventTypeMatch
         const result = typeof emit === 'string' ? ({ ...u.event, ...t, type: emit } as unknown as Event<M>) : await emit(u, t);
         return (Array.isArray(result) ? result : [result as Event<M>]).map((e) => ({ ...u, emit: e }));
       }).flatMap((us) => us);
-      return rule.publish(emitted);
+      return publisherFor(rule.publish, `evaluate rule ${rule.id}`)(emitted);
     }, ALL_TYPES);
   };
 }
