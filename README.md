@@ -43,6 +43,7 @@ dependencies.
 | [`@ryvulet/sns`](packages/sns) | `fromSns`, `publishToSns` |
 | [`@ryvulet/s3`](packages/s3) | `fromS3Event`, `fromS3`, `fromSqsSnsS3`, object sinks and queries, `materializeS3`, `s3ClaimCheck` |
 | [`@ryvulet/cognito`](packages/cognito) | `fromCognito`, `cognitoHandler` |
+| [`@ryvulet/firehose`](packages/firehose) | `fromFirehose`, `firehoseHandler`, `firehoseTransform`, `sendToFirehose` |
 
 ## Development
 

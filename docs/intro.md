@@ -131,6 +131,7 @@ published.map((e) => e.type); // => ['thing-submitted', 'fault']
 | `@ryvulet/sns` | `fromSns`, `publishToSns` |
 | `@ryvulet/s3` | `fromS3Event`, `fromS3`, `fromSqsSnsS3`, object sinks and queries, `materializeS3`, `s3ClaimCheck` |
 | `@ryvulet/cognito` | `fromCognito`, `cognitoHandler` |
+| `@ryvulet/firehose` | `fromFirehose`, `firehoseHandler`, `firehoseTransform`, `sendToFirehose` |
 
 ## Coming from aws-lambda-stream
 

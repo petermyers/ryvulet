@@ -8,6 +8,7 @@
     "packages/cognito",
     "packages/dynamodb",
     "packages/eventbridge",
+    "packages/firehose",
     "packages/kinesis",
     "packages/s3",
     "packages/sns",
@@ -28,6 +29,7 @@
   "devDependencies": {
     "@aws-sdk/client-dynamodb": "^3.1187.0",
     "@aws-sdk/client-eventbridge": "^3.1187.0",
+    "@aws-sdk/client-firehose": "^3.1188.0",
     "@aws-sdk/client-kinesis": "^3.1188.0",
     "@aws-sdk/client-s3": "^3.1188.0",
     "@aws-sdk/client-sns": "^3.1187.0",
