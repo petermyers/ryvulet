@@ -1,0 +1,44 @@
+service: ${self:custom.subsys}-bff-service
+
+provider:
+  name: aws
+  runtime: nodejs26.x
+  architecture: arm64
+  memorySize: 1024
+  timeout: 30
+  logRetentionInDays: ${param:logRetentionInDays}
+  stackTags: ${file(serverless/tags.yml)}
+  iam:
+    role: ${file(serverless/iam.yml):role}
+  environment: ${file(serverless/config.yml):environment}
+
+params: ${file(serverless/config.yml):params}
+custom: ${file(serverless/config.yml):custom}
+
+package:
+  individually: true
+
+plugins:
+  - serverless-esbuild
+
+functions:
+  listener:
+    handler: src/listener/index.handle
+    events:
+      - sqs:
+          arn:
+            Fn::GetAtt: [ListenerQueue, Arn]
+          batchSize: 10
+  trigger:
+    handler: src/trigger/index.handle
+    events:
+      - stream:
+          type: dynamodb
+          arn:
+            Fn::GetAtt: [EntitiesTable, StreamArn]
+          batchSize: 100
+          startingPosition: TRIM_HORIZON
+
+resources:
+  - ${file(serverless/sqs-listener.yml):resources}
+  - ${file(serverless/dynamodb.yml):resources}

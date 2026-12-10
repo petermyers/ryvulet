@@ -1,0 +1,6 @@
+# Publish domain events and fault events to the bus.
+iamRoleStatements:
+  Effect: Allow
+  Action:
+    - events:PutEvents
+  Resource: ${self:provider.environment.BUS_ARN}

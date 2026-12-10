@@ -14,6 +14,10 @@ frontend needs.
 - **Model** (`src/models/thing.ts`): the table's items, the thing they make up, and the
   update request for an event.
 
+Each function has its rules in `rules.ts` and its handler in `index.ts`. The handler module
+sets the default publisher (`setDefaultPublish(publishToEventBridge())`), which publishes the
+trigger's domain events and both functions' fault events.
+
 The template's REST API (lambda-api routes over the same model) isn't included: it doesn't
 use the stream library.
 
@@ -36,3 +40,29 @@ the AWS SDK mocked by `aws-sdk-client-mock`:
 ```sh
 npx vitest run examples/bff-service
 ```
+
+## Deploying
+
+`serverless.yml` and `serverless/` are the template's Serverless Framework configuration,
+for TypeScript:
+
+- `serverless-esbuild` bundles each handler into one ESM file for the `nodejs26.x` runtime
+  (in public preview on Lambda as of this writing). In this repo, the bundle reads the
+  `@ryvulet/*` packages from source (`conditions: [source]` in `serverless/config.yml`);
+  drop that when they come from npm.
+- The listener's queue subscribes to `thing-*` events on the event hub's bus, which another
+  stack owns (the template-event-hub template): `${subsys}-event-hub-${stage}`, with outputs
+  `busName` and `busArn`.
+- The entities table, with its stream for the trigger, is defined here.
+
+With the Serverless Framework CLI installed:
+
+```sh
+cd examples/bff-service
+npx serverless deploy --stage dev --region us-west-2
+```
+
+Compared with the template, the table is a single-region `AWS::DynamoDB::Table` rather than a
+global table, and the deployment bucket, deployment role and permissions boundary (specific
+to the template's organization) are left out: add them under `provider` if your
+organization uses them.

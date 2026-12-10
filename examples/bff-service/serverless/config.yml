@@ -1,0 +1,32 @@
+params:
+  default:
+    logRetentionInDays: 3
+  prd:
+    logRetentionInDays: 30
+
+custom:
+  subsys: template
+  # The event hub stack that owns the bus (the template-event-hub template).
+  eventHub: ${self:custom.subsys}-event-hub-${sls:stage}
+  esbuild:
+    bundle: true
+    minify: false
+    sourcemap: linked
+    target: node26
+    platform: node
+    format: esm
+    outputFileExtension: .mjs
+    # Resolve @ryvulet/* to their TypeScript source in this repo; drop this when they
+    # come from npm.
+    conditions: [source]
+    # Some dependencies still require() Node built-ins.
+    banner:
+      js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"
+
+environment:
+  PROJECT: ${self:service}
+  STAGE: ${sls:stage}
+  NODE_OPTIONS: --enable-source-maps
+  ENTITY_TABLE_NAME: ${self:service}-${sls:stage}-entities
+  BUS_NAME: ${cf:${self:custom.eventHub}.busName}
+  BUS_ARN: ${cf:${self:custom.eventHub}.busArn}

@@ -1,0 +1,47 @@
+# The bus delivers thing-* events to the listener through this queue.
+resources:
+  Resources:
+    ListenerQueue:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: ${self:service}-${sls:stage}-listener
+        VisibilityTimeout: 180 # at least 6x the function timeout
+
+    ListenerQueuePolicy:
+      Type: AWS::SQS::QueuePolicy
+      Properties:
+        Queues:
+          - Ref: ListenerQueue
+        PolicyDocument:
+          Statement:
+            - Effect: Allow
+              Principal:
+                Service: events.amazonaws.com
+              Action: sqs:SendMessage
+              Resource:
+                Fn::GetAtt: [ListenerQueue, Arn]
+              Condition:
+                ArnEquals:
+                  aws:SourceArn:
+                    Fn::GetAtt: [EventRule, Arn]
+
+    EventRule:
+      Type: AWS::Events::Rule
+      Properties:
+        EventBusName: ${self:provider.environment.BUS_NAME}
+        EventPattern:
+          detail:
+            type:
+              - prefix: thing-
+        State: ENABLED
+        Targets:
+          - Id: Listener
+            Arn:
+              Fn::GetAtt: [ListenerQueue, Arn]
+            # The queue gets the domain event itself, which fromSqsEvent parses.
+            InputPath: $.detail
+
+  Outputs:
+    ListenerQueue:
+      Value:
+        Ref: ListenerQueue
