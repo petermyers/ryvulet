@@ -77,6 +77,62 @@ In a custom pipeline or step, run the work for each uow inside `faulty(uow, f)`:
 An error that isn't a `Fault`, thrown outside `faulty`, fails the whole invocation, and
 the platform retries the batch. Keep that for failures retrying can fix.
 
+## Validating events
+
+The events map types your rules, but nothing checks the data that arrives against it. To
+check, give schemas from any validator that implements
+[Standard Schema](https://standardschema.dev) (zod, valibot, arktype). Data that doesn't
+match is a fault, carrying the original record and every issue, before any rule sees it.
+Data that matches continues with the schema's output, so coercions and defaults apply.
+
+For changes to your own table, validate the items, by entity: `fromDynamodb`'s `schemas`
+checks the `new` and `old` images of every change to that entity, so one schema covers its
+created, updated and deleted events.
+
+```ts
+import { handler } from '@ryvulet/core';
+import { fromDynamodb, type DynamoDBStreamEvent } from '@ryvulet/dynamodb';
+import { z } from 'zod';
+
+const ThingItem = z.object({
+  pk: z.string(),
+  sk: z.literal('thing'),
+  discriminator: z.literal('thing'),
+  name: z.string(),
+  status: z.enum(['SUBMITTED', 'APPROVED', 'REJECTED']).optional(),
+  timestamp: z.number(),
+});
+const ElementItem = z.object({ pk: z.string(), sk: z.string(), discriminator: z.literal('element'), name: z.string() });
+
+export const trigger = handler(
+  (event: DynamoDBStreamEvent) => fromDynamodb(event, { schemas: { thing: ThingItem, element: ElementItem } }),
+  [/* rules */],
+);
+```
+
+For events from other services, validate the payload, by event type, with the handler's
+`schemas`. Types with the same payload share a schema, and `EventSchemas<Events>` checks
+that each schema outputs the payload its type declares:
+
+```ts
+import { handler, type EventSchemas } from '@ryvulet/core';
+import { fromSqsEvent } from '@ryvulet/sqs';
+import { z } from 'zod';
+
+const Thing = z.object({ id: z.string(), name: z.string() });
+type Events = {
+  'thing-submitted': { thing: z.infer<typeof Thing> };
+  'thing-approved': { thing: z.infer<typeof Thing> };
+};
+
+const ThingPayload = z.object({ thing: Thing });
+const schemas: EventSchemas<Events> = { 'thing-submitted': ThingPayload, 'thing-approved': ThingPayload };
+
+export const listener = handler(fromSqsEvent, [/* rules */], { schemas });
+```
+
+Types and entities without a schema aren't validated.
+
 ## Retrying instead of faulting
 
 Some failures are worth retrying rather than faulting: throttling, timeouts, a service

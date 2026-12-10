@@ -54,6 +54,7 @@
     "shiki": "^4.6.1",
     "ts5": "npm:typescript@~5.9",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
   }
 }

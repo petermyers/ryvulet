@@ -1,9 +1,7 @@
 import { strop, type Stream } from 'strop';
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
 import type { AttributeValue, DynamoDBStreamEvent, DynamoDBStreamRecord } from './records.ts';
-import type { EventEnvelope } from '@ryvulet/core';
-import type { SourceUow } from '@ryvulet/core';
-import { decode } from '@ryvulet/core';
+import { decode, faulty, validate, type EventEnvelope, type SourceUow, type StandardSchemaV1 } from '@ryvulet/core';
 
 /** A change event: `raw` holds the item's images before and after. */
 export interface ChangeEvent extends EventEnvelope {
@@ -28,6 +26,13 @@ export interface FromDynamodbOptions {
   ignoreReplicas?: boolean;
   /** Use the stream's approximate creation time rather than the item's `timestamp` (default false). */
   preferApproximateTimestamp?: boolean;
+  /**
+   * Schemas for the table's items, by entity (the event type prefix, e.g. `thing` for
+   * `thing-created`). Each change's `new` and `old` images are validated against their
+   * entity's schema, and replaced with its output; a change whose image doesn't match is a
+   * fault. Entities without a schema aren't validated.
+   */
+  schemas?: Readonly<Record<string, StandardSchemaV1>>;
 }
 
 /**
@@ -47,8 +52,9 @@ export function fromDynamodb(
     ignoreTtlExpiredEvents = false,
     ignoreReplicas = true,
     preferApproximateTimestamp = false,
+    schemas,
   } = options;
-  return strop(event.Records)
+  const changes = strop(event.Records)
     .filter((record) => !ignoreReplicas || isLocalChange(record))
     .filter((record) => !isGlobalTableExtraModify(record))
     .filter((record) => !ignoreTtlExpiredEvents || !isTtlExpiry(record))
@@ -69,6 +75,31 @@ export function fromDynamodb(
         } satisfies ChangeEvent;
       }) as SourceUow<ChangeEvent, DynamoDBStreamRecord>,
     );
+  return schemas ? validateImages(changes, schemas) : changes;
+}
+
+/** Each change with its images validated against its entity's schema, if it has one. */
+function validateImages(
+  changes: Stream<SourceUow<ChangeEvent, DynamoDBStreamRecord>>,
+  schemas: Readonly<Record<string, StandardSchemaV1>>,
+): Stream<SourceUow<ChangeEvent, DynamoDBStreamRecord>> {
+  return changes
+    .map((uow) =>
+      faulty(uow, async () => {
+        const { event } = uow;
+        const entity = event.type.slice(0, event.type.lastIndexOf('-'));
+        const schema = schemas[entity];
+        if (!schema) return uow;
+        const check = async (img: Record<string, unknown>, which: string) =>
+          (await validate(schema, img, `The ${which} image of ${event.id} (${event.type})`)) as Record<string, unknown>;
+        const raw = {
+          ...(event.raw.new ? { new: await check(event.raw.new, 'new') } : {}),
+          ...(event.raw.old ? { old: await check(event.raw.old, 'old') } : {}),
+        };
+        return { ...uow, event: { ...event, raw } };
+      }),
+    )
+    .parallel(8);
 }
 
 function image(record: DynamoDBStreamRecord): Record<string, AttributeValue> {

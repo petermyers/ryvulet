@@ -1,6 +1,7 @@
 import type { Stream } from 'strop';
 import { retryable } from './retry.ts';
 import type { EventEnvelope } from './events.ts';
+import type { EventSchemas } from './schema.ts';
 
 /**
  * A uow for a {@link Publisher}: its `emit` is published (if it has one). `event` stays
@@ -56,14 +57,20 @@ export interface Options {
   disabledPipelines?: readonly string[];
   /** Largest publish request in bytes (default: env `MAX_REQ_SIZE`, else 256 KiB). */
   maxRequestSize?: number;
+  /**
+   * Validate events against these schemas (by event type) before any rule sees them; an
+   * event that doesn't match is a fault. Types without a schema aren't validated.
+   */
+  schemas?: EventSchemas;
   /** Values larger than this many bytes are compressed in fault events (default: env `COMPRESSION_THRESHOLD`, else 10 KiB). */
   compressionThreshold?: number;
 }
 
 /** `options` with every default filled in from the environment. */
-export function resolveOptions(options: Options = {}): Required<Omit<Options, 'publish'>> & Pick<Options, 'publish'> {
+export function resolveOptions(options: Options = {}): Required<Omit<Options, 'publish' | 'schemas'>> & Pick<Options, 'publish' | 'schemas'> {
   return {
     publish: options.publish ?? defaultPublisher,
+    schemas: options.schemas,
     retryable: options.retryable ?? retryable,
     enabledPipelines: options.enabledPipelines ?? list(process.env['ENABLED_PIPELINES']),
     disabledPipelines: options.disabledPipelines ?? list(process.env['DISABLED_PIPELINES']),

@@ -1,6 +1,8 @@
 // Ported from aws-lambda-stream test/unit/from/dynamodb.test.js
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fromDynamodb, toDynamodbRecords } from '../src/index.ts';
+import { z } from 'zod';
+import { Fault } from '@ryvulet/core';
 
 // upstream's `ttl` util (src/utils/time.js): epoch seconds `days` after `start` (ms)
 const ttl = (start: number, days: number): number => Math.floor(start / 1000) + 60 * 60 * 24 * days;
@@ -729,5 +731,41 @@ describe('from/dynamodb', () => {
         },
       },
     });
+  });
+});
+
+describe('fromDynamodb: item schemas', () => {
+  const ThingItem = z.object({ pk: z.string(), sk: z.string(), discriminator: z.literal('thing'), name: z.string().trim() });
+  const change = (newImage?: object, oldImage?: object, discriminator = 'thing') =>
+    toDynamodbRecords([
+      {
+        timestamp: 1,
+        keys: { pk: '1', sk: discriminator },
+        ...(newImage ? { newImage: { pk: '1', sk: discriminator, discriminator, ...newImage } } : {}),
+        ...(oldImage ? { oldImage: { pk: '1', sk: discriminator, discriminator, ...oldImage } } : {}),
+      },
+    ]);
+
+  it("validates every change to an entity against the entity's schema", async () => {
+    const schemas = { thing: ThingItem };
+    const [created] = await fromDynamodb(change({ name: ' One ' }), { schemas }).toArray();
+    expect(created?.event.type).toBe('thing-created');
+    expect(created?.event.raw.new).toEqual({ pk: '1', sk: 'thing', discriminator: 'thing', name: 'One' });
+    const [updated] = await fromDynamodb(change({ name: 'Two' }, { name: 'One' }), { schemas }).toArray();
+    expect(updated?.event.raw).toMatchObject({ new: { name: 'Two' }, old: { name: 'One' } });
+    const [deleted] = await fromDynamodb(change(undefined, { name: 'One' }), { schemas }).toArray();
+    expect(deleted?.event.raw).toEqual({ old: { pk: '1', sk: 'thing', discriminator: 'thing', name: 'One' } });
+  });
+
+  it("faults a change whose image doesn't match, and leaves entities without a schema alone", async () => {
+    const errors: Error[] = [];
+    const out = await fromDynamodb(change({ name: 'Two' }, { name: 42 }), { schemas: { thing: ThingItem } })
+      .errors((e) => void errors.push(e))
+      .toArray();
+    expect(out).toEqual([]);
+    expect(errors[0]).toBeInstanceOf(Fault);
+    expect(errors[0]?.message).toMatch(/^The old image of .* \(thing-updated\) doesn't match its schema: name:/);
+    const [element] = await fromDynamodb(change({ size: 'any' }, undefined, 'element'), { schemas: { thing: ThingItem } }).toArray();
+    expect(element?.event.raw.new).toMatchObject({ size: 'any' });
   });
 });

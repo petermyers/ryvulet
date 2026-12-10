@@ -31,6 +31,7 @@ export { fetchHttp, HttpError, type FetchOptions, type FetchRequest } from './fe
 export { handler, type HandlerOptions, type Source } from './handler.ts';
 export { publisherFor, resolveOptions, setDefaultPublish, type Options, type PublishUow, type Publisher } from './options.ts';
 export { ratelimited, type RateOptions } from './ratelimit.ts';
+export { SchemaValidationError, validate, validateEvents, type EventSchemas, type StandardSchemaV1 } from './schema.ts';
 export { isRetryableError, retryable } from './retry.ts';
 export { toRule, type BaseRule, type Rule } from './rules.ts';
 export {

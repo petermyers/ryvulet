@@ -2,6 +2,7 @@ import { strop, type Stream } from 'strop';
 import { Fault, limitFaultSize, toFaultEvent, type FaultEvent } from './faults.ts';
 import type { EventEnvelope } from './events.ts';
 import { resolveOptions, type Options } from './options.ts';
+import { validateEvents } from './schema.ts';
 import type { Rule } from './rules.ts';
 import type { RuleUow, SourceRecord } from './uow.ts';
 
@@ -14,6 +15,7 @@ import type { RuleUow, SourceRecord } from './uow.ts';
  *   else is done. Any other error, or a fault that `options.retryable` matches, fails the
  *   stream, so the invocation fails and the batch is retried.
  * - `options.enabledPipelines` / `disabledPipelines` (or the env vars) choose the rules.
+ * - `options.schemas` validates events first: one that doesn't match its schema is a fault.
  * - Events no rule handles are dropped before fan-out.
  */
 export function assemble<S extends SourceRecord>(head: Stream<S>, rules: readonly Rule<RuleUow<S>>[], options: Options = {}): Stream<RuleUow<S>> {
@@ -36,8 +38,8 @@ export function assemble<S extends SourceRecord>(head: Stream<S>, rules: readonl
     return undefined;
   };
 
-  const source = head
-    .catch(Fault, collect) // faults while decoding the input
+  const source = (opt.schemas ? validateEvents(head, opt.schemas) : head)
+    .catch(Fault, collect) // faults while decoding or validating the input
     .filter((uow) => !isEventUow(uow) || active.some((rule) => rule.handles(uow.event.type))); // events no rule wants
   const lines = active.map((rule) =>
     source
