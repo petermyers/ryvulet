@@ -6,6 +6,7 @@ import {
   parallelOf,
   toRule,
   type BaseRule,
+  type Compacted,
   type CommonSteps,
   type EventEnvelope,
   type EventMap,
@@ -24,9 +25,9 @@ export interface MaterializeRule<M extends EventMap, ET extends EventTypeMatcher
     CommonSteps<Uow<Matched<M, ET>>, S>,
     Omit<DynamoDBSinkOptions, 'parallel'> {
   /** The update to apply for an event (may be async). */
-  toUpdateRequest: (uow: Stepped<Uow<Matched<M, ET>>, S>) => UpdateRequest | Promise<UpdateRequest>;
+  toUpdateRequest: (uow: Stepped<Compacted<Uow<Matched<M, ET>>>, S>) => UpdateRequest | Promise<UpdateRequest>;
   /** Applied instead when the update's condition fails (e.g. the stored item is newer). */
-  toFallbackUpdateRequest?: (uow: Stepped<Uow<Matched<M, ET>>, S>) => UpdateRequest | Promise<UpdateRequest>;
+  toFallbackUpdateRequest?: (uow: Stepped<Compacted<Uow<Matched<M, ET>>>, S>) => UpdateRequest | Promise<UpdateRequest>;
 }
 
 /** Materialized view: turn each matching event into a DynamoDB update. */

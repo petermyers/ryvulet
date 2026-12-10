@@ -27,6 +27,15 @@ export interface CommonSteps<U, S> {
   splitOn?: (uow: U) => readonly S[];
 }
 
+/** What `compact` adds to the uow it keeps: its whole group, oldest first. */
+export interface CompactFields<U> {
+  /** The uows grouped with this one, oldest first (this one last). Set only when the rule compacts. */
+  readonly batch?: readonly U[];
+}
+
+/** A uow as a rule that can `compact` sees it. */
+export type Compacted<U> = U & CompactFields<U>;
+
 /** The uow type after the common steps: with `split` when the rule splits. */
 export type Stepped<U, S> = [S] extends [never] ? U : U & SplitFields<S>;
 
@@ -44,8 +53,8 @@ export function onEvents<M extends EventMap, ET extends EventTypeMatcher<M>>(
 }
 
 /** `compact`, then `splitOn`, as the rule asks. */
-export function commonSteps<U extends Uow, S>(uows: Stream<U>, rule: CommonSteps<U, S>): Stream<Stepped<U, S>> {
-  let out: Stream<U> = uows;
+export function commonSteps<U extends Uow, S>(uows: Stream<U>, rule: CommonSteps<U, S>): Stream<Stepped<Compacted<U>, S>> {
+  let out: Stream<Compacted<U>> = uows;
   if (rule.compact) {
     const { group = (u: U) => u.event.partitionKey ?? u.event.id, sort = (a: U, b: U) => a.event.timestamp - b.event.timestamp } =
       rule.compact === true ? {} : rule.compact;
@@ -60,7 +69,7 @@ export function commonSteps<U extends Uow, S>(uows: Stream<U>, rule: CommonSteps
       });
   }
   const { splitOn } = rule;
-  if (!splitOn) return out as Stream<Stepped<U, S>>;
+  if (!splitOn) return out as Stream<Stepped<Compacted<U>, S>>;
   return out.flatMap((uow) =>
     strop(
       faulty(uow, (u) => {
@@ -68,7 +77,7 @@ export function commonSteps<U extends Uow, S>(uows: Stream<U>, rule: CommonSteps
         return values.map((split, i) => ({ ...u, split, splitOnTotal: values.length, splitOnItemNumber: i + 1 }));
       }),
     ).flatMap((items) => items),
-  ) as Stream<Stepped<U, S>>;
+  ) as Stream<Stepped<Compacted<U>, S>>;
 }
 
 /** `f` on each uow, `parallel` at a time, in order; a failure is a {@link Fault} for that uow. */

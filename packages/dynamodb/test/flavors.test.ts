@@ -437,3 +437,29 @@ describe('flavor options and edge cases', () => {
     expect(ddb.commandCalls(UpdateCommand)).toHaveLength(0);
   });
 });
+
+describe('compact', () => {
+  it('gives rule callbacks the compacted group as a typed uow.batch', async () => {
+    ddb.on(UpdateCommand).resolves({});
+    const { publish } = recorder();
+    const counts: number[] = [];
+    const rule = cdc({
+      id: 'cmp1',
+      eventType: 'thing-updated',
+      compact: true,
+      publish,
+      toEvent: (uow) => {
+        counts.push(uow.batch?.length ?? 0);
+        return { type: 'thing-approved', thing: { id: uow.event.raw.new.pk, name: uow.batch?.at(-1)?.event.raw.new.name ?? '' } };
+      },
+    });
+    const change = (timestamp: number, name: string) => ({
+      timestamp,
+      keys: { pk: '1', sk: 'thing' },
+      newImage: thing({ name, timestamp }),
+      oldImage: thing(),
+    });
+    await run(fromDynamodb(toDynamodbRecords([change(2, 'b'), change(1, 'a'), change(3, 'c')])), rule);
+    expect(counts).toEqual([3]);
+  });
+});

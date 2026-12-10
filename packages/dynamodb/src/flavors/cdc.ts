@@ -7,6 +7,7 @@ import {
   parallelOf,
   toRule,
   type BaseRule,
+  type Compacted,
   type CompactOptions,
   type Event,
   type EventDraft,
@@ -21,7 +22,7 @@ import {
 import { batchGetDynamoDB, queryAllDynamoDB, toPkQueryRequest, type DynamoDBQueryOptions } from '../queries.ts';
 import type { BatchGetRequest, BatchGetResponse, Item, QueryRequest } from '../requests.ts';
 
-type In<M extends EventMap, ET> = Uow<Matched<M, ET>>;
+type In<M extends EventMap, ET> = Compacted<Uow<Matched<M, ET>>>;
 type Queried<M extends EventMap, ET> = In<M, ET> & { readonly queryRequest?: QueryRequest | undefined; readonly queryResponse?: Item[] };
 type Fetched<M extends EventMap, ET> = Queried<M, ET> & {
   readonly batchGetRequest?: BatchGetRequest | undefined;

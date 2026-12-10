@@ -6,6 +6,7 @@ import {
   parallelOf,
   toRule,
   type BaseRule,
+  type Compacted,
   type CompactOptions,
   type Event,
   type EventEnvelope,
@@ -21,7 +22,7 @@ import { queryAllDynamoDB, type DynamoDBQueryOptions } from '../queries.ts';
 import type { QueryRequest } from '../requests.ts';
 import { ALL_TYPES, insertedItem, normalize, type CollectedMeta, type CorrelationItem } from './collected.ts';
 
-type In<M extends EventMap, ET> = Uow<Matched<M, ET>> & { readonly meta: CollectedMeta };
+type In<M extends EventMap, ET> = Compacted<Uow<Matched<M, ET>> & { readonly meta: CollectedMeta }>;
 type Correlated<M extends EventMap, ET> = In<M, ET> & { readonly correlated: ReadonlyArray<Event<M>> };
 type Evaluated<M extends EventMap, ET> = In<M, ET> & { readonly triggers: ReadonlyArray<EventEnvelope> };
 

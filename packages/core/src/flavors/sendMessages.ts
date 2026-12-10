@@ -2,7 +2,7 @@ import type { Stream } from 'strop';
 import type { EventEnvelope, EventMap, EventTypeMatcher, Matched } from '../events.ts';
 import { outLatched } from '../filters.ts';
 import { toRule, type BaseRule, type Rule } from '../rules.ts';
-import { commonSteps, faultyStep, onEvents, parallelOf, type CompactOptions } from '../steps.ts';
+import { commonSteps, faultyStep, onEvents, parallelOf, type Compacted, type CompactOptions } from '../steps.ts';
 import type { Uow } from '../uow.ts';
 
 /**
@@ -18,7 +18,7 @@ export type MessageOf<S> = S extends (uows: Stream<infer U>) => unknown
     : never
   : never;
 
-type In<M extends EventMap, ET> = Uow<Matched<M, ET>>;
+type In<M extends EventMap, ET> = Compacted<Uow<Matched<M, ET>>>;
 
 /** A {@link sendMessages} rule; its messages are typed by its sender. */
 export interface SendMessagesRule<M extends EventMap, ET extends EventTypeMatcher<M>, S extends Sender<never>> extends BaseRule<M, ET> {

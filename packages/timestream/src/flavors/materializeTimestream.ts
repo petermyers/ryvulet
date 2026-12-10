@@ -6,6 +6,7 @@ import {
   parallelOf,
   toRule,
   type BaseRule,
+  type Compacted,
   type CommonSteps,
   type EventEnvelope,
   type EventMap,
@@ -18,7 +19,7 @@ import {
 import type { WriteRequest } from '../connector.ts';
 import { writeRecords, type WriteRecordsOptions } from '../sinks.ts';
 
-type In<M extends EventMap, ET, S> = Stepped<Uow<Matched<M, ET>>, S>;
+type In<M extends EventMap, ET, S> = Stepped<Compacted<Uow<Matched<M, ET>>>, S>;
 
 /** A {@link materializeTimestream} rule. */
 export interface MaterializeTimestreamRule<M extends EventMap, ET extends EventTypeMatcher<M>, S = never>

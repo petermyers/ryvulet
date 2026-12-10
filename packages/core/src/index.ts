@@ -40,6 +40,8 @@ export {
   onEvents,
   parallelOf,
   type CommonSteps,
+  type Compacted,
+  type CompactFields,
   type CompactOptions,
   type SplitFields,
   type Stepped,

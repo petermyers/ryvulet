@@ -6,6 +6,7 @@ import {
   parallelOf,
   toRule,
   type BaseRule,
+  type Compacted,
   type CommonSteps,
   type EventEnvelope,
   type EventMap,
@@ -19,7 +20,7 @@ import type { DeleteRequest, GetRequest, GetResponse, PutRequest } from '../conn
 import { getObjectFromS3 } from '../queries.ts';
 import { deleteObjectFromS3, putObjectToS3, type S3StepOptions } from '../sinks.ts';
 
-type In<M extends EventMap, ET, S> = Stepped<Uow<Matched<M, ET>>, S>;
+type In<M extends EventMap, ET, S> = Stepped<Compacted<Uow<Matched<M, ET>>>, S>;
 type Got<M extends EventMap, ET, S> = In<M, ET, S> & { readonly getRequest?: GetRequest | undefined; readonly getResponse?: GetResponse };
 
 /** A {@link materializeS3} rule. */

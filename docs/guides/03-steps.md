@@ -48,6 +48,32 @@ const latest = await commonSteps(strop(uows), { compact: true }).toArray();
 latest.map((uow) => uow.event.id); // => ['3', '2']
 ```
 
+In a rule's callbacks, `uow.batch` is typed like the uow, so a rule can use the whole
+group: here, one event per order with how many updates it had in the batch.
+
+```ts
+import { dynamodb } from '@ryvulet/dynamodb';
+import { publishToEventBridge } from '@ryvulet/eventbridge';
+
+type OrderItem = { pk: string; sk: string; status: string };
+type Events = {
+  'order-updated': { raw: { new: OrderItem; old: OrderItem } };
+  'order-changed': { order: { id: string; status: string; updates: number } };
+};
+const { cdc } = dynamodb<Events>();
+
+export const rule = cdc({
+  id: 'orders',
+  eventType: 'order-updated',
+  compact: true,
+  publish: publishToEventBridge(),
+  toEvent: (uow) => ({
+    type: 'order-changed',
+    order: { id: uow.event.raw.new.pk, status: uow.event.raw.new.status, updates: uow.batch?.length ?? 1 },
+  }),
+});
+```
+
 `compact: { group, sort }` groups by something else, or orders by something other than
 the event timestamp.
 
