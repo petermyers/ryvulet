@@ -49,7 +49,10 @@ export interface CdcRule<M extends EventMap, ET extends EventTypeMatcher<M>> ext
   toEvent?: (uow: Fetched<M, ET>) => EventDraft<M> | Promise<EventDraft<M>>;
 }
 
-/** Change data capture: publish an event for each change (made by anything but a listener). */
+/**
+ * Change data capture: publish an event for each change to the table, whoever made it,
+ * except changes to items written with `latched: true` (see `outLatched`).
+ */
 export function cdc<M extends EventMap>(): <const ET extends EventTypeMatcher<M>>(rule: CdcRule<M, ET>) => Rule {
   return <const ET extends EventTypeMatcher<M>>(rule: CdcRule<M, ET>) => {
     const parallel = parallelOf(rule);

@@ -32,7 +32,7 @@ export interface SendMessagesRule<M extends EventMap, ET extends EventTypeMatche
 
 /**
  * Send a message (a notification, a command to another queue, ...) for each event, through
- * the rule's sender. Changes a listener made (`latched`) are skipped.
+ * the rule's sender. Changes to items written with `latched: true` are skipped (see {@link outLatched}).
  *
  * Unlike aws-lambda-stream's, this has no DynamoDB query steps (core doesn't depend on
  * DynamoDB): look up what a message needs in `toMessage`.

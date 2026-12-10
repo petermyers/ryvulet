@@ -34,7 +34,7 @@ export interface UpdateRule<M extends EventMap, ET extends EventTypeMatcher<M>, 
     Omit<DynamoDBSinkOptions, 'parallel'> {
   /** Process only the latest event per group in a batch. */
   compact?: true | CompactOptions<In<M, ET>>;
-  /** Also react to changes listeners made (`latched`); by default they are skipped. */
+  /** Also react to changes to items written with `latched: true`; by default they are skipped (see `outLatched`). */
   skipLatched?: boolean;
   /** Query for related items (results in `uow.queryResponse`). */
   toQueryRequest?: (uow: In<M, ET>) => QueryRequest | undefined;

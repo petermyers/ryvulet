@@ -47,7 +47,7 @@ export const listener = handler(
       eventType: 'thing-submitted', // uow.event is typed as a thing-submitted event
       toUpdateRequest: (uow) => ({
         Key: { pk: uow.event.thing.id, sk: 'thing' },
-        ...updateExpression({ name: uow.event.thing.name, timestamp: uow.event.timestamp, latched: true }),
+        ...updateExpression({ name: uow.event.thing.name, timestamp: uow.event.timestamp }),
         ...timestampCondition(),
       }),
     }),
@@ -55,7 +55,7 @@ export const listener = handler(
   { publish: publishToEventBridge() }, // publishes fault events
 );
 
-// Trigger: publish an event when a thing changes (but not when the listener changed it).
+// Trigger: publish an event when a thing changes, including the listener's changes.
 export const trigger = handler(
   (event: DynamoDBStreamEvent) => fromDynamodb(event),
   [
