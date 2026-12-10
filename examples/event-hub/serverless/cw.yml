@@ -1,0 +1,67 @@
+# Optional: log every event, and every fault separately, to CloudWatch Logs, to see what
+# flows through the hub.
+resources:
+  Resources:
+    LogGroupEvents:
+      Type: AWS::Logs::LogGroup
+      Properties:
+        RetentionInDays: 30
+        LogGroupName: /aws/events/${self:service}-${sls:stage}-events
+    LogGroupFaults:
+      Type: AWS::Logs::LogGroup
+      Properties:
+        RetentionInDays: 30
+        LogGroupName: /aws/events/${self:service}-${sls:stage}-faults
+
+    LogResourcePolicy:
+      Type: AWS::Logs::ResourcePolicy
+      Properties:
+        PolicyName: ${self:service}-${sls:stage}-log
+        PolicyDocument:
+          Fn::Sub: |
+            {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Principal": { "Service": ["delivery.logs.amazonaws.com", "events.amazonaws.com"] },
+                  "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+                  "Resource": [
+                    "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${LogGroupEvents}:*",
+                    "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${LogGroupFaults}:*"
+                  ]
+                }
+              ]
+            }
+
+    LogRuleEvents:
+      Type: AWS::Events::Rule
+      Properties:
+        EventBusName:
+          Ref: Bus
+        EventPattern:
+          detail:
+            type:
+              - anything-but: fault
+        State: ENABLED
+        Targets:
+          - Id: LogEvents
+            # The log group's ARN without the trailing :* that its Arn attribute has.
+            Arn:
+              Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${LogGroupEvents}
+
+    LogRuleFaults:
+      Type: AWS::Events::Rule
+      Properties:
+        EventBusName:
+          Ref: Bus
+        EventPattern:
+          detail:
+            type:
+              - fault
+        State: ENABLED
+        Targets:
+          - Id: LogFaults
+            # The log group's ARN without the trailing :* that its Arn attribute has.
+            Arn:
+              Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${LogGroupFaults}

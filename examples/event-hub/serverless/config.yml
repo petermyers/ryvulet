@@ -1,0 +1,10 @@
+params:
+  default:
+    shardCount: 1
+    archiveRetentionDays: 30
+  prd:
+    shardCount: 1
+    archiveRetentionDays: 365
+
+custom:
+  subsys: template

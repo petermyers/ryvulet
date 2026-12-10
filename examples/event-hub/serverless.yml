@@ -1,0 +1,19 @@
+service: ${self:custom.subsys}-event-hub
+frameworkVersion: '4'
+
+# The subsystem's event hub: the EventBridge bus every service publishes its domain events
+# to and subscribes to the events it needs from. No functions: only resources.
+
+provider:
+  name: aws
+  stackTags: ${file(serverless/tags.yml)}
+
+params: ${file(serverless/config.yml):params}
+custom: ${file(serverless/config.yml):custom}
+
+resources:
+  - ${file(serverless/bus.yml):resources}
+  - ${file(serverless/archive.yml):resources}
+  # Optional: uncomment to add them.
+  # - ${file(serverless/kinesis.yml):resources}
+  # - ${file(serverless/cw.yml):resources}

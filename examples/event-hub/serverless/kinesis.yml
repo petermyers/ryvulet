@@ -1,0 +1,64 @@
+# Optional: a Kinesis stream fed from the bus, for consumers that want ordered, batched,
+# replayable delivery (fromKinesis). Domain events from inside the subsystem only.
+resources:
+  Resources:
+    Stream1:
+      Type: AWS::Kinesis::Stream
+      Properties:
+        Name: ${self:service}-${sls:stage}-s1
+        RetentionPeriodHours: 24
+        ShardCount: ${param:shardCount}
+        StreamEncryption:
+          EncryptionType: KMS
+          KeyId: alias/aws/kinesis
+
+    BusRole:
+      Type: AWS::IAM::Role
+      Properties:
+        AssumeRolePolicyDocument:
+          Statement:
+            - Effect: Allow
+              Principal:
+                Service: events.amazonaws.com
+              Action: sts:AssumeRole
+        Policies:
+          - PolicyName: ${self:service}-${sls:stage}-stream1
+            PolicyDocument:
+              Statement:
+                - Effect: Allow
+                  Action:
+                    - kinesis:PutRecord
+                    - kinesis:PutRecords
+                  Resource:
+                    - Fn::GetAtt: [Stream1, Arn]
+
+    Stream1EventRule:
+      Type: AWS::Events::Rule
+      Properties:
+        EventBusName:
+          Ref: Bus
+        EventPattern:
+          source:
+            - anything-but: external
+          detail:
+            type:
+              - anything-but: fault
+        State: ENABLED
+        Targets:
+          - Id: Stream1
+            Arn:
+              Fn::GetAtt: [Stream1, Arn]
+            RoleArn:
+              Fn::GetAtt: [BusRole, Arn]
+            KinesisParameters:
+              PartitionKeyPath: $.detail.partitionKey
+            # The record is the domain event itself, which fromKinesis parses.
+            InputPath: $.detail
+
+  Outputs:
+    stream1Name:
+      Value:
+        Ref: Stream1
+    stream1Arn:
+      Value:
+        Fn::GetAtt: [Stream1, Arn]

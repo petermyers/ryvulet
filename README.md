@@ -5,7 +5,7 @@ Typed event stream processing for AWS Lambda: a TypeScript port of
 [strop](https://github.com/petermyers/strop). Declare your service's events once, and every
 rule, flavor and step is typed against them.
 
-**[Documentation](https://petermyers.github.io/ryvulet/)** · [Example service](examples/bff-service)
+**[Documentation](https://petermyers.github.io/ryvulet/)** · [Example service](examples/bff-service) · [Example event hub](examples/event-hub)
 
 ```ts
 import { handler } from '@ryvulet/core';

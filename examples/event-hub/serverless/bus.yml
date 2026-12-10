@@ -1,0 +1,16 @@
+# The bus. Services read its name and ARN from this stack's outputs:
+# ${cf:<subsys>-event-hub-<stage>.busName} and .busArn.
+resources:
+  Resources:
+    Bus:
+      Type: AWS::Events::EventBus
+      Properties:
+        Name: ${self:service}-${sls:stage}-bus
+
+  Outputs:
+    busName:
+      Value:
+        Ref: Bus
+    busArn:
+      Value:
+        Fn::GetAtt: [Bus, Arn]

@@ -1,0 +1,15 @@
+# Every domain event (not faults), kept for replay: to rebuild a service's materialized
+# views, or to backfill a new service.
+resources:
+  Resources:
+    Archive:
+      Type: AWS::Events::Archive
+      Properties:
+        ArchiveName: ${self:service}-${sls:stage}-archive
+        RetentionDays: ${param:archiveRetentionDays}
+        SourceArn:
+          Fn::GetAtt: [Bus, Arn]
+        EventPattern:
+          detail:
+            type:
+              - anything-but: fault
