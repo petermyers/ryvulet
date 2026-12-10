@@ -8,20 +8,6 @@ custom:
   subsys: template
   # The event hub stack that owns the bus (the template-event-hub template).
   eventHub: ${self:custom.subsys}-event-hub-${sls:stage}
-  esbuild:
-    bundle: true
-    minify: false
-    sourcemap: linked
-    target: node26
-    platform: node
-    format: esm
-    outputFileExtension: .mjs
-    # Resolve @ryvulet/* to their TypeScript source in this repo; drop this when they
-    # come from npm.
-    conditions: [source]
-    # Some dependencies still require() Node built-ins.
-    banner:
-      js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"
 
 environment:
   PROJECT: ${self:service}

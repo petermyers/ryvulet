@@ -43,23 +43,25 @@ npx vitest run examples/bff-service
 
 ## Deploying
 
-`serverless.yml` and `serverless/` are the template's Serverless Framework configuration,
-for TypeScript:
+`serverless.yml` and `serverless/` are the template's configuration, for Serverless
+Framework v4 and TypeScript:
 
-- `serverless-esbuild` bundles each handler into one ESM file for the `nodejs26.x` runtime
-  (in public preview on Lambda as of this writing). In this repo, the bundle reads the
-  `@ryvulet/*` packages from source (`conditions: [source]` in `serverless/config.yml`);
-  drop that when they come from npm.
+- v4's built-in esbuild build bundles each handler into one ES module for the `nodejs26.x`
+  runtime (in public preview on Lambda as of this writing). The AWS SDK is left out of the
+  bundle: the runtime provides it. `esbuild.config.js` adds what `serverless.yml` can't
+  express; in this repo, that includes reading the `@ryvulet/*` packages from source
+  (`conditions: ['source']`), which you drop when they come from npm.
 - The listener's queue subscribes to `thing-*` events on the event hub's bus, which another
   stack owns (the template-event-hub template): `${subsys}-event-hub-${stage}`, with outputs
   `busName` and `busArn`.
 - The entities table, with its stream for the trigger, is defined here.
 
-With the Serverless Framework CLI installed:
+With the Serverless Framework v4 CLI installed (`npm install -g serverless`, then log in or
+set a license key):
 
 ```sh
 cd examples/bff-service
-npx serverless deploy --stage dev --region us-west-2
+serverless deploy --stage dev --region us-west-2
 ```
 
 Compared with the template, the table is a single-region `AWS::DynamoDB::Table` rather than a

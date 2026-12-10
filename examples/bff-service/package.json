@@ -14,10 +14,6 @@
     "@ryvulet/eventbridge": "0.0.0",
     "@ryvulet/sqs": "0.0.0"
   },
-  "devDependencies": {
-    "esbuild": "^0.28.2",
-    "serverless-esbuild": "^1.60.2"
-  },
   "scripts": {
     "deploy": "serverless deploy",
     "remove": "serverless remove",

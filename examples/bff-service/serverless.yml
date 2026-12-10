@@ -1,4 +1,5 @@
 service: ${self:custom.subsys}-bff-service
+frameworkVersion: '4'
 
 provider:
   name: aws
@@ -18,8 +19,17 @@ custom: ${file(serverless/config.yml):custom}
 package:
   individually: true
 
-plugins:
-  - serverless-esbuild
+# Serverless v4 bundles each TypeScript handler with esbuild.
+build:
+  esbuild:
+    bundle: true
+    minify: false
+    sourcemap: true
+    format: esm
+    outExtension:
+      .js: .mjs
+    # Options serverless.yml can't express: see esbuild.config.js.
+    configFile: ./esbuild.config.js
 
 functions:
   listener:
