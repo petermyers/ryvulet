@@ -127,3 +127,27 @@ export const handle = handler(
 
 Only the publishers and sources you pass it to use S3, so only those functions need
 `@ryvulet/s3` and `@aws-sdk/client-s3`.
+
+## Credentials for another account (STS)
+
+Upstream has an STS connector for assuming a role in another account. The AWS SDK does this
+itself: give a connector a credential provider through `additionalClientOpts`, and the SDK
+assumes the role and refreshes the credentials before they expire.
+
+```ts
+import { fromTemporaryCredentials } from '@aws-sdk/credential-providers';
+import { publishToEventBridge } from '@ryvulet/eventbridge';
+
+// Create the provider once, outside the handler: connectors reuse a client per
+// configuration, comparing a provider by identity.
+const credentials = fromTemporaryCredentials({
+  params: { RoleArn: 'arn:aws:iam::123456789012:role/publisher', RoleSessionName: 'ryvulet' },
+});
+
+const publishToPartner = publishToEventBridge({
+  busName: 'partner-bus',
+  additionalClientOpts: { credentials, region: 'us-east-1' },
+});
+```
+
+`fromTemporaryCredentials` is in `@aws-sdk/credential-providers`.

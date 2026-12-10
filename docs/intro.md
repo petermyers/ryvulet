@@ -132,6 +132,11 @@ published.map((e) => e.type); // => ['thing-submitted', 'fault']
 | `@ryvulet/s3` | `fromS3Event`, `fromS3`, `fromSqsSnsS3`, object sinks and queries, `materializeS3`, `s3ClaimCheck` |
 | `@ryvulet/cognito` | `fromCognito`, `cognitoHandler` |
 | `@ryvulet/firehose` | `fromFirehose`, `firehoseHandler`, `firehoseTransform`, `sendToFirehose` |
+| `@ryvulet/lambda` | `invokeLambda`, event source mapping steps (`listEventSourceMappings`, `createEventSourceMapping`, `updateEventSourceMapping`, `deleteEventSourceMapping`) |
+| `@ryvulet/cloudwatch` | `putMetrics` |
+| `@ryvulet/scheduler` | `scheduleEvent` |
+| `@ryvulet/timestream` | `writeRecords`, `materializeTimestream` |
+| `@ryvulet/secrets-manager` | `getSecrets` |
 
 ## Coming from aws-lambda-stream
 
@@ -146,3 +151,14 @@ The concepts, names, fault events and environment variables are the same. The di
 - No module state: faults are collected per invocation, and query results are cached per
   invocation (upstream's cache never expired).
 - Failures are an error class, `Fault`, rather than a property set on errors.
+- Where an upstream field name meant two things, it is renamed after its request: Lambda's
+  `createRequest`/`updateRequest`/`deleteRequest`/`listRequest` are
+  `createEventSourceMappingRequest` and so on, and CloudWatch's `putRequest` is
+  `putMetricDataRequest` (DynamoDB and S3 use the short names).
+- Requests to another region get their own client instead of switching the region of a
+  shared one.
+- `fetch` is `fetchHttp`, so it doesn't hide the global `fetch`.
+- Firehose transformations use `firehoseHandler`, which answers Firehose for every record,
+  instead of a `firehoseDrop` rule.
+- There is no STS connector: pass the SDK's `fromTemporaryCredentials` as `credentials` (see
+  the guide).

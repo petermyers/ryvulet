@@ -44,6 +44,11 @@ dependencies.
 | [`@ryvulet/s3`](packages/s3) | `fromS3Event`, `fromS3`, `fromSqsSnsS3`, object sinks and queries, `materializeS3`, `s3ClaimCheck` |
 | [`@ryvulet/cognito`](packages/cognito) | `fromCognito`, `cognitoHandler` |
 | [`@ryvulet/firehose`](packages/firehose) | `fromFirehose`, `firehoseHandler`, `firehoseTransform`, `sendToFirehose` |
+| [`@ryvulet/lambda`](packages/lambda) | `invokeLambda`, event source mapping steps (`listEventSourceMappings`, `createEventSourceMapping`, `updateEventSourceMapping`, `deleteEventSourceMapping`) |
+| [`@ryvulet/cloudwatch`](packages/cloudwatch) | `putMetrics` |
+| [`@ryvulet/scheduler`](packages/scheduler) | `scheduleEvent` |
+| [`@ryvulet/timestream`](packages/timestream) | `writeRecords`, `materializeTimestream` |
+| [`@ryvulet/secrets-manager`](packages/secrets-manager) | `getSecrets` |
 
 ## Development
 
