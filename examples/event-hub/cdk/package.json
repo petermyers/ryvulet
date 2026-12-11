@@ -1,0 +1,16 @@
+{
+  "name": "@ryvulet-examples/event-hub-cdk",
+  "private": true,
+  "type": "module",
+  "description": "The event-hub example's AWS CDK app.",
+  "scripts": {
+    "synth": "cdk synth",
+    "deploy": "cdk deploy"
+  },
+  "devDependencies": {
+    "aws-cdk": "^2",
+    "aws-cdk-lib": "^2",
+    "constructs": "^10",
+    "tsx": "^4"
+  }
+}

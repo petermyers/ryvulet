@@ -6,13 +6,13 @@ params:
 
 custom:
   subsys: template
-  # The event hub stack that owns the bus (the template-event-hub template).
-  eventHub: ${self:custom.subsys}-event-hub-${sls:stage}
+  # The event hub's bus (examples/event-hub), found by name, whichever tool deployed it.
+  busName: ${self:custom.subsys}-event-hub-${sls:stage}-bus
 
 environment:
   PROJECT: ${self:service}
   STAGE: ${sls:stage}
   NODE_OPTIONS: --enable-source-maps
   ENTITY_TABLE_NAME: ${self:service}-${sls:stage}-entities
-  BUS_NAME: ${cf:${self:custom.eventHub}.busName}
-  BUS_ARN: ${cf:${self:custom.eventHub}.busArn}
+  BUS_NAME: ${self:custom.busName}
+  BUS_ARN: arn:aws:events:${aws:region}:${aws:accountId}:event-bus/${self:custom.busName}

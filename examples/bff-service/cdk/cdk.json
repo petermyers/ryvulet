@@ -1,0 +1,7 @@
+{
+  "app": "npx tsx app.ts",
+  "context": {
+    "subsys": "template",
+    "stage": "dev"
+  }
+}

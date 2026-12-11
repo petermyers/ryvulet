@@ -49,25 +49,55 @@ npx vitest run examples/bff-service
 
 ## Deploying
 
-`serverless.yml` and `serverless/` are the template's configuration, for Serverless
-Framework v4 and TypeScript:
+The same service, with the same code, deploys with any of three tools. Each builds the same
+resources:
 
-- v4's built-in esbuild build bundles each handler into one ES module for the `nodejs26.x`
-  runtime (in public preview on Lambda as of this writing). The AWS SDK is left out of the
-  bundle: the runtime provides it. `esbuild.config.js` adds what `serverless.yml` can't
-  express; in this repo, that includes reading the `@ryvulet/*` packages from source
-  (`conditions: ['source']`), which you drop when they come from npm.
-- The listener's queue subscribes to `thing-*` events on the event hub's bus, which another
-  stack owns (the template-event-hub template): `${subsys}-event-hub-${stage}`, with outputs
-  `busName` and `busArn`.
-- The entities table, with its stream for the trigger, is defined here.
+- the two functions on the `nodejs26.x` runtime, in public preview on Lambda as of this
+  writing;
+- the entities table, with its stream for the trigger;
+- the listener's queue, subscribed to `thing-*` events on the event hub's bus.
 
-With the Serverless Framework v4 CLI installed (`npm install -g serverless`, then log in or
-set a license key):
+The bus belongs to the [event-hub example](../event-hub). Deploy that first, with any of
+the tools; every tool finds it by name, `<subsys>-event-hub-<stage>-bus`.
+
+Each handler is bundled into one ES module. The AWS SDK is left out, since the runtime
+provides it. In this repo, the `@ryvulet/*` packages are read from source (the `source`
+condition); drop that setting when they come from npm.
+
+### Serverless Framework v4
+
+`serverless.yml` (which Serverless needs in the service's root) and `serverless/`. v4
+builds the handlers itself; `serverless/esbuild.config.js` adds the options
+`serverless.yml` can't express. With the v4 CLI installed (`npm install -g serverless`,
+then log in or set a license key):
 
 ```sh
 cd examples/bff-service
 serverless deploy --stage dev --region us-west-2
+```
+
+### Terraform
+
+`terraform/`. Bundle the handlers first (`terraform/bundle.mjs`, into `terraform/.build/`),
+then apply:
+
+```sh
+cd examples/bff-service
+npm run bundle:terraform
+cd terraform
+terraform init
+terraform apply -var stage=dev
+```
+
+### AWS CDK
+
+`cdk/`, its own npm project (so `aws-cdk-lib` is only installed if you use it).
+`NodejsFunction` bundles the handlers:
+
+```sh
+cd examples/bff-service/cdk
+npm install
+npx cdk deploy -c stage=dev
 ```
 
 Compared with the template, the table is a single-region `AWS::DynamoDB::Table` rather than a

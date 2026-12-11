@@ -6,3 +6,8 @@ coverage/
 site/
 .docs-check/
 .ref/
+.build/
+.terraform/
+*.tfstate
+*.tfstate.*
+cdk.out/

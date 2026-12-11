@@ -16,8 +16,9 @@
     "zod": "^4.6.7"
   },
   "scripts": {
-    "deploy": "serverless deploy",
-    "remove": "serverless remove",
-    "package": "serverless package"
+    "bundle:terraform": "node terraform/bundle.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

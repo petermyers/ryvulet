@@ -28,8 +28,8 @@ build:
     format: esm
     outExtension:
       .js: .mjs
-    # Options serverless.yml can't express: see esbuild.config.js.
-    configFile: ./esbuild.config.js
+    # Options serverless.yml can't express.
+    configFile: ./serverless/esbuild.config.js
 
 functions:
   listener:

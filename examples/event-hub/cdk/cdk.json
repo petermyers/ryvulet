@@ -1,0 +1,11 @@
+{
+  "app": "npx tsx app.ts",
+  "context": {
+    "subsys": "template",
+    "stage": "dev",
+    "archiveRetentionDays": 30,
+    "kinesis": false,
+    "logs": false,
+    "@aws-cdk/customresources:installLatestAwsSdkDefault": false
+  }
+}
